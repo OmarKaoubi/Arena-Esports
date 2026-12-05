@@ -1,0 +1,13 @@
+server:
+  port: 8090
+
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: coaching-service
+              uri: lb://coaching-service
+              predicates:
+                - Path=/api/coaching/**
