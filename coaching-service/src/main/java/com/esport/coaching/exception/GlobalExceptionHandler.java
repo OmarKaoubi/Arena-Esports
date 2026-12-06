@@ -45,4 +45,10 @@ public class GlobalExceptionHandler {
                 .collect(Collectors.joining(", "));
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
     }
+
+    // ⬇️ NOUVEAU — 503 : un service distant (Profile, Payment) est indisponible
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ProblemDetail unavailable(ServiceUnavailableException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+    }
 }

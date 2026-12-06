@@ -1,5 +1,8 @@
 package com.esport.coaching.service;
 
+import com.esport.coaching.client.PaymentClient;
+import com.esport.coaching.client.PaymentRequest;
+import com.esport.coaching.client.PaymentResponse;
 import com.esport.coaching.dto.BookingRequest;
 import com.esport.coaching.dto.BookingResponse;
 import com.esport.coaching.entity.*;
@@ -24,6 +27,7 @@ public class BookingService {
     private final AvailabilitySlotRepository slotRepository;
     private final OfferService offerService;
     private final AvailabilityService availabilityService;
+    private final PaymentClient paymentClient;           // ⬇️ NOUVEAU : client Feign vers payment-service
 
     // ================= JOUEUR : réserver =================
     public BookingResponse book(String playerId, BookingRequest req) {
@@ -42,11 +46,15 @@ public class BookingService {
         if (slot.getStartAt().isBefore(LocalDateTime.now()))
             throw new BusinessException("Ce créneau est déjà passé");
 
+        // --- ⬇️ NOUVEAU : appel SYNCHRONE Coaching → Profile (le coach est-il validé ?) ---
+        offerService.ensureCoachValidated(offer.getCoachId());
+
         // --- On bloque le créneau ---
         slot.setBooked(true);
 
-        // --- On crée la réservation (une "photo" des infos) ---
-        Booking booking = Booking.builder()
+        // --- On enregistre la réservation (une "photo" des infos) ---
+        // save() AVANT le paiement : on a besoin de l'id de la réservation
+        Booking booking = bookingRepository.save(Booking.builder()
                 .offer(offer)
                 .slotId(slot.getId())
                 .coachId(offer.getCoachId())
@@ -54,12 +62,20 @@ public class BookingService {
                 .startAt(slot.getStartAt())
                 .endAt(slot.getEndAt())
                 .price(offer.getPrice())
-                .build();
+                .build());
 
-        // TODO étape 10 : appeler payment-service avec Feign
-        booking.setPaymentStatus(PaymentStatus.PAID);
+        // --- ⬇️ NOUVEAU : appel SYNCHRONE Coaching → Payment ---
+        PaymentResponse payment = paymentClient.pay(new PaymentRequest(
+                "COACHING", booking.getId(), playerId, offer.getCoachId(), offer.getPrice(), "TND"));
 
-        return BookingResponse.from(bookingRepository.save(booking));
+        booking.setPaymentId(payment.paymentId());
+        switch (payment.status()) {
+            case "SUCCEEDED" -> booking.setPaymentStatus(PaymentStatus.PAID);
+            case "FAILED"    -> throw new BusinessException("Paiement refusé");   // → rollback complet
+            default          -> booking.setPaymentStatus(PaymentStatus.UNPAID);  // PENDING : on attendra RabbitMQ
+        }
+
+        return BookingResponse.from(booking);
     }
 
     // ================= COACH : confirmer =================

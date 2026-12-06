@@ -1,8 +1,10 @@
 package com.esport.coaching.service;
 
+import com.esport.coaching.client.ProfileClient;
 import com.esport.coaching.dto.OfferRequest;
 import com.esport.coaching.dto.OfferResponse;
 import com.esport.coaching.entity.CoachingOffer;
+import com.esport.coaching.exception.BusinessException;
 import com.esport.coaching.exception.ForbiddenActionException;
 import com.esport.coaching.exception.ResourceNotFoundException;
 import com.esport.coaching.repository.CoachingOfferRepository;
@@ -18,9 +20,11 @@ import java.util.List;
 public class OfferService {
 
     private final CoachingOfferRepository offerRepository;
+    private final ProfileClient profileClient;          // ⬇️ NOUVEAU : client Feign vers profile-service
 
     // ---------- CREATE ----------
     public OfferResponse create(String coachId, OfferRequest req) {
+        ensureCoachValidated(coachId);                   // ⬇️ NOUVEAU : appel SYNCHRONE Coaching → Profile
         CoachingOffer offer = CoachingOffer.builder()
                 .coachId(coachId)
                 .gameId(req.gameId())
@@ -75,6 +79,12 @@ public class OfferService {
     public CoachingOffer find(Long id) {
         return offerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Offre", id));
+    }
+
+    // ⬇️ NOUVEAU : demande à profile-service si le coach a été validé par un admin
+    public void ensureCoachValidated(String coachId) {
+        if (!profileClient.getCoachValidation(coachId).validated())
+            throw new BusinessException("Ce profil coach n'est pas encore validé par un administrateur");
     }
 
     private CoachingOffer getOwned(String coachId, Long id) {

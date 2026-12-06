@@ -11,3 +11,15 @@ spring:
       ddl-auto: update
     show-sql: true
     open-in-view: false
+  cloud:
+    openfeign:
+      circuitbreaker:
+        enabled: true          # active les fallbacks (plan B) des clients Feign
+      client:
+        config:
+          default:
+            connect-timeout: 3000   # 3 s maximum pour se connecter
+            read-timeout: 5000      # 5 s maximum pour recevoir la réponse
+    circuitbreaker:
+      resilience4j:
+        disable-time-limiter: true  # IMPORTANT : sinon le token JWT est perdu (voir explication)

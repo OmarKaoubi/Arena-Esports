@@ -3,3 +3,5 @@ spring:
     name: coaching-service
   config:
     import: configserver:http://localhost:8888
+  profiles:
+    active: stub    # TEMPORAIRE : à retirer quand profile-service et payment-service seront prêts
