@@ -9,3 +9,13 @@ spring:
       resourceserver:
         jwt:
           jwk-set-uri: http://localhost:8180/realms/esport/protocol/openid-connect/certs
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+
+# Convention d'équipe : UN seul exchange pour tous les événements
+esport:
+  events:
+    exchange: esport.events

@@ -66,15 +66,21 @@
             <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
         </dependency>
 
-        <!-- ⬇️ NOUVEAU (étape 10) : appels synchrones vers les autres microservices -->
+        <!-- Étape 10 : appels synchrones vers les autres microservices -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-openfeign</artifactId>
         </dependency>
-        <!-- ⬇️ NOUVEAU (étape 10) : circuit breaker, protection si un service distant est en panne -->
+        <!-- Étape 10 : circuit breaker, protection si un service distant est en panne -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-circuitbreaker-resilience4j</artifactId>
+        </dependency>
+
+        <!-- ⬇️ NOUVEAU (étape 11) : messages asynchrones avec RabbitMQ -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
         </dependency>
 
         <dependency>
