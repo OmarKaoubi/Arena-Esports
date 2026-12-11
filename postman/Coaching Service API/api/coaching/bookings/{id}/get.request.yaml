@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/api/coaching/bookings/:id"
+method: GET
+headers:
+  Accept: "*/*"
+pathVariables:
+  id: "8777"
+settings: {}
+examples: ./.resources/get.resources/examples
+order: 4000

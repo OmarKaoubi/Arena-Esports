@@ -1,0 +1,8 @@
+$kind: http-request
+url: "{{baseUrl}}/api/coaching/availabilities/:id"
+method: DELETE
+pathVariables:
+  id: "8777"
+settings: {}
+examples: ./.resources/delete 1.resources/examples
+order: 1000

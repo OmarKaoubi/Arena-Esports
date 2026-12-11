@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseUrl}}/api/coaching/bookings"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: "*/*"
+body:
+  type: json
+  content: |-
+    {
+      "offerId": 3857,
+      "slotId": 3221
+    }
+settings: {}
+examples: ./.resources/book.resources/examples
+order: 4000

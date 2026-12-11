@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{baseUrl}}/api/coaching/offers/:id"
+method: PUT
+headers:
+  Content-Type: application/json
+  Accept: "*/*"
+pathVariables:
+  id: "8777"
+body:
+  type: json
+  content: |-
+    {
+      "durationMinutes": 139,
+      "gameId": 6108,
+      "level": "PRO",
+      "price": 4645.476747089,
+      "title": "string",
+      "description": "string"
+    }
+settings: {}
+examples: ./.resources/update.resources/examples
+order: 2000
