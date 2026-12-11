@@ -1,0 +1,161 @@
+
+### 0. Token Keycloak (client "gateway", client credentials) -> 200  [à lancer en premier]
+POST http://localhost:8180/realms/esport/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id=gateway&client_secret=gateway-secret
+
+> {%
+    client.test("token reçu", function () {
+        client.assert(response.status === 200, "Keycloak doit répondre 200");
+    });
+    client.global.set("token", response.body.access_token);
+%}
+
+### 0a. Sans token -> 401 (la Gateway est sécurisée)
+GET http://localhost:8095/recruitment-service/api/openings
+
+### Pré-requis Feign : les joueurs {{playerId}} et {{playerId2}} doivent exister
+# dans player-service (microservice d'un coéquipier, enregistré dans Eureka).
+< {%
+    client.global.set("playerId", 1);
+    client.global.set("playerId2", 2);
+%}
+GET http://localhost:8095/recruitment-service/api/openings
+Authorization: Bearer {{token}}
+
+### 1. Créer une offre -> 201 OPEN (l'id est mémorisé dans {{openingId}})
+POST http://localhost:8095/recruitment-service/api/openings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "organizationId": 1,
+  "gameId": 1,
+  "title": "Recherche sniper pour équipe pro",
+  "description": "Équipe européenne, 3 entraînements par semaine",
+  "requiredRole": "SNIPER",
+  "minElo": 1000,
+  "region": "EU",
+  "deadline": "2026-12-31"
+}
+
+> {%
+    client.global.set("openingId", response.body.id);
+%}
+
+### 2. Offre invalide (titre manquant) -> 400
+POST http://localhost:8095/recruitment-service/api/openings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "organizationId": 1,
+  "gameId": 1
+}
+
+### 3. Lister toutes les offres -> 200
+GET http://localhost:8095/recruitment-service/api/openings
+Authorization: Bearer {{token}}
+
+### 4. Filtrer les offres ouvertes d'un jeu -> 200
+GET http://localhost:8095/recruitment-service/api/openings?gameId=1&status=OPEN
+Authorization: Bearer {{token}}
+
+### 5. Lire une offre -> 200
+GET http://localhost:8095/recruitment-service/api/openings/{{openingId}}
+Authorization: Bearer {{token}}
+
+### 6. Offre inexistante -> 404
+GET http://localhost:8095/recruitment-service/api/openings/9999
+Authorization: Bearer {{token}}
+
+### 7. Modifier l'offre -> 200
+PUT http://localhost:8095/recruitment-service/api/openings/{{openingId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "organizationId": 1,
+  "gameId": 1,
+  "title": "Recherche sniper (mise à jour)",
+  "description": "Équipe européenne, 4 entraînements par semaine",
+  "requiredRole": "SNIPER",
+  "minElo": 1100,
+  "region": "EU",
+  "deadline": "2026-12-31"
+}
+
+### 8. Postuler (joueur 1) -> 201 PENDING (id mémorisé dans {{applicationId}})
+POST http://localhost:8095/recruitment-service/api/applications
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "openingId": {{openingId}},
+  "playerId": {{playerId}},
+  "message": "Je suis motivé, ELO 1016"
+}
+
+> {%
+    client.global.set("applicationId", response.body.id);
+%}
+
+### 9. Postuler une 2e fois (même joueur) -> 409
+POST http://localhost:8095/recruitment-service/api/applications
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "openingId": {{openingId}},
+  "playerId": {{playerId}}
+}
+
+### 10. Candidatures d'une offre -> 200
+GET http://localhost:8095/recruitment-service/api/applications?openingId={{openingId}}
+Authorization: Bearer {{token}}
+
+### 11. Candidatures d'un joueur -> 200
+GET http://localhost:8095/recruitment-service/api/applications?playerId={{playerId}}
+Authorization: Bearer {{token}}
+
+### 11b. Postuler avec un joueur inexistant (Feign -> player-service) -> 404
+POST http://localhost:8095/recruitment-service/api/applications
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "openingId": {{openingId}},
+  "playerId": 99999
+}
+
+### 12. Accepter la candidature -> 200 ACCEPTED (+ message RabbitMQ offer.accepted)
+PUT http://localhost:8095/recruitment-service/api/applications/{{applicationId}}/accept
+Authorization: Bearer {{token}}
+
+### 13. Accepter une 2e fois -> 409
+PUT http://localhost:8095/recruitment-service/api/applications/{{applicationId}}/accept
+Authorization: Bearer {{token}}
+
+# 13b. Asynchrone : l'événement offer.accepted est visible dans RabbitMQ
+# http://localhost:15673 (guest / guest) -> Queues -> offer.accepted.queue -> Get messages
+
+### 14. Fermer l'offre -> 200 CLOSED
+PUT http://localhost:8095/recruitment-service/api/openings/{{openingId}}/close
+Authorization: Bearer {{token}}
+
+### 15. Postuler sur une offre fermée (joueur 2) -> 409
+POST http://localhost:8095/recruitment-service/api/applications
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "openingId": {{openingId}},
+  "playerId": {{playerId2}}
+}
+
+# 15b. Feign : player-service arrêté -> 503 (recréer une offre ouverte puis postuler)
+
+### 16. Supprimer l'offre (et ses candidatures) -> 204
+DELETE http://localhost:8095/recruitment-service/api/openings/{{openingId}}
+Authorization: Bearer {{token}}
