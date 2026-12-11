@@ -12,7 +12,8 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class RabbitConfig {
 
-    public static final String EXCHANGE = "esport.exchange";
+    // ⬇️ MODIFIÉ (intégration) : exchange commun à toute la plateforme
+    public static final String EXCHANGE = "esport.events";
     public static final String OFFER_ACCEPTED_KEY = "offer.accepted";
     public static final String OFFER_ACCEPTED_QUEUE = "offer.accepted.queue";
 
