@@ -1,0 +1,34 @@
+server:
+  port: 8082
+  error:
+    include-message: always
+
+spring:
+  application:
+    name: wallet-service
+  datasource:
+    url: jdbc:h2:mem:walletdb
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  h2:
+    console:
+      enabled: true
+  # RabbitMQ (communication asynchrone) : localhost en local, rabbitmq dans Docker
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: 5672
+    username: ${RABBITMQ_USER:gaming}
+    password: ${RABBITMQ_PASSWORD:gaming123}
+
+eureka:
+  client:
+    service-url:
+      # localhost en local, http://eureka-server:8761/eureka/ dans Docker
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    # nom sous lequel les autres services joignent celui-ci (nom du conteneur dans Docker)
+    hostname: ${INSTANCE_HOSTNAME:localhost}
