@@ -15,7 +15,9 @@ public class SecurityConfig {
     // URL accessibles SANS token (visiteur) — uniquement en lecture (GET)
     private static final String[] PUBLIC_GET = {
             "/api/coaching/offers/**",
-            "/api/coaching/coaches/**"
+            "/api/coaching/coaches/**",
+            // ⬇️ NOUVEAU (intégration) : catalogue du store visible par les visiteurs
+            "/api/store/items/**"
     };
 
     @Bean

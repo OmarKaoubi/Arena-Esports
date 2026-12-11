@@ -7,7 +7,20 @@ spring:
       server:
         webflux:
           routes:
+            # Yosr — coaching
             - id: coaching-service
               uri: lb://coaching-service
               predicates:
                 - Path=/api/coaching/**
+
+            # NOUVEAU (intégration) — Arij : catalogue + inventaire
+            - id: store-inventory-service
+              uri: lb://store-inventory-service
+              predicates:
+                - Path=/api/store/**,/api/inventory/**
+
+            # NOUVEAU (intégration) — Arij : portefeuille
+            - id: wallet-service
+              uri: lb://wallet-service
+              predicates:
+                - Path=/api/wallets/**
