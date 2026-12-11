@@ -21,8 +21,9 @@ spring:
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
     port: 5672
-    username: ${RABBITMQ_USER:gaming}
-    password: ${RABBITMQ_PASSWORD:gaming123}
+    # ⬇️ MODIFIÉ (intégration) : identifiants du RabbitMQ commun de l'équipe
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
 
 eureka:
   client:

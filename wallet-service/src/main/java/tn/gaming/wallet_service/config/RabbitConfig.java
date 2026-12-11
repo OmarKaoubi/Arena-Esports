@@ -12,7 +12,8 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class RabbitConfig {
 
-    public static final String EXCHANGE = "gaming.events";
+    // ⬇️ MODIFIÉ (intégration) : exchange commun à toute la plateforme
+    public static final String EXCHANGE = "esport.events";
     public static final String QUEUE = "wallet.transactions";
 
     @Bean

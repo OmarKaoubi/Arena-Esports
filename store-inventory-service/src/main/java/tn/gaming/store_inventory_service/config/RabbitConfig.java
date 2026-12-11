@@ -10,7 +10,8 @@ import org.springframework.context.annotation.Configuration;
 public class RabbitConfig {
 
     /** Exchange de type "topic" partagé par les microservices. */
-    public static final String EXCHANGE = "gaming.events";
+    // ⬇️ MODIFIÉ (intégration) : exchange commun à toute la plateforme
+    public static final String EXCHANGE = "esport.events";
 
     @Bean
     public TopicExchange gamingExchange() {
