@@ -13,14 +13,20 @@ spring:
               predicates:
                 - Path=/api/coaching/**
 
-            # NOUVEAU (intégration) — Arij : catalogue + inventaire
+            # Arij — catalogue + inventaire
             - id: store-inventory-service
               uri: lb://store-inventory-service
               predicates:
                 - Path=/api/store/**,/api/inventory/**
 
-            # NOUVEAU (intégration) — Arij : portefeuille
+            # Arij — portefeuille
             - id: wallet-service
               uri: lb://wallet-service
               predicates:
                 - Path=/api/wallets/**
+
+            # NOUVEAU (intégration) — Yasmine : offres de recrutement + candidatures
+            - id: recruitment-service
+              uri: lb://recruitment-service
+              predicates:
+                - Path=/api/openings/**,/api/applications/**

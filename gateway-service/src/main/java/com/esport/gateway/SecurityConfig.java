@@ -16,8 +16,10 @@ public class SecurityConfig {
     private static final String[] PUBLIC_GET = {
             "/api/coaching/offers/**",
             "/api/coaching/coaches/**",
-            // ⬇️ NOUVEAU (intégration) : catalogue du store visible par les visiteurs
-            "/api/store/items/**"
+            // Arij : catalogue du store
+            "/api/store/items/**",
+            // ⬇️ NOUVEAU (intégration) — Yasmine : offres de recrutement
+            "/api/openings/**"
     };
 
     @Bean
