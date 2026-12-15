@@ -18,4 +18,8 @@ public interface FeedbackRepository extends JpaRepository<Feedback, Long> {
     // Note moyenne d'un coach (null s'il n'a aucun avis)
     @Query("SELECT AVG(f.rating) FROM Feedback f WHERE f.coachId = :coachId")
     Double averageRating(@Param("coachId") String coachId);
+
+    // ⬇️ NOUVEAU (étape 16) : note moyenne de TOUTE la plateforme
+    @Query("SELECT AVG(f.rating) FROM Feedback f")
+    Double globalAverageRating();
 }

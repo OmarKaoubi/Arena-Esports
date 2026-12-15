@@ -8,4 +8,7 @@ import java.util.List;
 public interface CoachingOfferRepository extends JpaRepository<CoachingOffer, Long> {
 
     List<CoachingOffer> findByCoachIdAndActiveTrue(String coachId);
+
+    // ⬇️ NOUVEAU (étape 16) : statistiques admin
+    long countByActiveTrue();
 }

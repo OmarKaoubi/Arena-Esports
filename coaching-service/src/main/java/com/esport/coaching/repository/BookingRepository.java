@@ -13,4 +13,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     List<Booking> findByCoachIdOrderByStartAtDesc(String coachId);
 
     List<Booking> findByStatus(BookingStatus status);
+
+    // ⬇️ NOUVEAU (étape 16) : statistiques admin
+    long countByStatus(BookingStatus status);
 }
