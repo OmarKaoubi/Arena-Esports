@@ -1,0 +1,23 @@
+# =========================================================
+# Profil "docker" : partagé par TOUS les services qui lisent le Config Server.
+# Il remplace "localhost" par les NOMS des conteneurs (réseau Docker).
+# Activé avec : SPRING_PROFILES_ACTIVE=docker  (dans docker-compose)
+# =========================================================
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://discovery-service:8761/eureka
+  instance:
+    # chaque service s'inscrit avec l'IP de son conteneur (joignable par la Gateway)
+    prefer-ip-address: true
+
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Keycloak écoute sur 8080 DANS le réseau Docker
+          jwk-set-uri: http://keycloak:8080/realms/esport/protocol/openid-connect/certs
+  rabbitmq:
+    host: rabbitmq

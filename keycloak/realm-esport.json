@@ -1,0 +1,60 @@
+{
+  "realm": "esport",
+  "enabled": true,
+  "accessTokenLifespan": 1800,
+
+  "roles": {
+    "realm": [
+      { "name": "PLAYER",       "description": "Joueur" },
+      { "name": "COACH",        "description": "Coach" },
+      { "name": "ORGANIZATION", "description": "Organisation esport" },
+      { "name": "ADMIN",        "description": "Administrateur de la plateforme" }
+    ]
+  },
+
+  "clients": [
+    {
+      "clientId": "esport-front",
+      "name": "Esport Front (Angular + Postman)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"]
+    }
+  ],
+
+  "users": [
+    {
+      "username": "player1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Ali",
+      "lastName": "Player",
+      "email": "player1@esport.tn",
+      "credentials": [{ "type": "password", "value": "password", "temporary": false }],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "username": "coach1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Sami",
+      "lastName": "Coach",
+      "email": "coach1@esport.tn",
+      "credentials": [{ "type": "password", "value": "password", "temporary": false }],
+      "realmRoles": ["COACH"]
+    },
+    {
+      "username": "admin1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Super",
+      "lastName": "Admin",
+      "email": "admin1@esport.tn",
+      "credentials": [{ "type": "password", "value": "password", "temporary": false }],
+      "realmRoles": ["ADMIN"]
+    }
+  ]
+}

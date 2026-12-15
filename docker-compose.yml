@@ -1,0 +1,77 @@
+# =========================================================
+# 🎮 ESPORT PLATFORM — version "coaching-service"
+# Lancer : docker compose up -d --build
+# (les services d'Arij et de Yasmine seront ajoutés plus tard)
+# =========================================================
+name: esport-platform
+
+services:
+
+  # ---------------------------------------------------------
+  # 🧱 INFRASTRUCTURE
+  # ---------------------------------------------------------
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    ports:
+      - "5672:5672"      # AMQP (les services)
+      - "15672:15672"    # interface web (guest / guest)
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import     # importe realm-esport.json au démarrage
+    ports:
+      - "8180:8080"
+
+  # ---------------------------------------------------------
+  # 🔧 SPRING CLOUD
+  # ---------------------------------------------------------
+  config-server:
+    build: ./config-server
+    environment:
+      # dans le conteneur, le config-repo est monté dans /config-repo
+      SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS: file:/config-repo
+    volumes:
+      - ./config-repo:/config-repo
+    ports:
+      - "8888:8888"
+
+  discovery-service:
+    build: ./discovery-service
+    ports:
+      - "8761:8761"
+
+  gateway-service:
+    build: ./gateway-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_URL: http://config-server:8888
+    ports:
+      - "8090:8090"
+    depends_on:
+      - config-server
+      - discovery-service
+      - keycloak
+    restart: on-failure     # redémarre tant que le Config Server n'est pas prêt
+
+  # ---------------------------------------------------------
+  # 🎮 MICROSERVICE — Yosr : coaching
+  # ---------------------------------------------------------
+  coaching-service:
+    build: ./coaching-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker,stub
+      CONFIG_SERVER_URL: http://config-server:8888
+      TZ: Africa/Tunis        # ⬇️ NOUVEAU : même fuseau horaire que ton PC
+    ports:
+      - "8084:8084"
+    depends_on:
+      - config-server
+      - discovery-service
+      - rabbitmq
+      - keycloak
+    restart: on-failure

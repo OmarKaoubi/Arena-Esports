@@ -2,6 +2,7 @@ spring:
   application:
     name: coaching-service
   config:
-    import: configserver:http://localhost:8888
+    # ⬇️ MODIFIÉ (Docker) : localhost en local, config-server dans Docker
+    import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
   profiles:
     active: stub
