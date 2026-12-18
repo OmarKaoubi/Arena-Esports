@@ -7,7 +7,7 @@ spring:
   application:
     name: store-inventory-service
   datasource:
-    url: jdbc:h2:mem:storedb
+    url: jdbc:h2:mem:storedb;DB_CLOSE_DELAY=-1
     username: sa
     password:
   jpa:
@@ -17,6 +17,13 @@ spring:
   h2:
     console:
       enabled: true
+      settings:
+        web-allow-others: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:8180/realms/esport/protocol/openid-connect/certs
   # RabbitMQ (communication asynchrone) : localhost en local, rabbitmq dans Docker
   rabbitmq:
     host: ${RABBITMQ_HOST:localhost}
