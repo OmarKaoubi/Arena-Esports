@@ -1,8 +1,7 @@
 package com.esport.coaching.service;
 
-import com.esport.coaching.client.PaymentClient;
-import com.esport.coaching.client.PaymentRequest;
-import com.esport.coaching.client.PaymentResponse;
+import com.esport.coaching.client.WalletClient;
+import com.esport.coaching.client.WalletResponse;
 import com.esport.coaching.dto.BookingRequest;
 import com.esport.coaching.dto.BookingResponse;
 import com.esport.coaching.entity.*;
@@ -14,14 +13,18 @@ import com.esport.coaching.messaging.CoachingEvents.CoachingBooked;
 import com.esport.coaching.messaging.CoachingEvents.CoachingCancelled;
 import com.esport.coaching.messaging.CoachingEvents.CoachingCompleted;
 import com.esport.coaching.messaging.CoachingEvents.CoachingConfirmed;
+import com.esport.coaching.payment.StripePaymentService;
 import com.esport.coaching.repository.AvailabilitySlotRepository;
 import com.esport.coaching.repository.BookingRepository;
+import com.esport.coaching.security.CurrentUser;
+import com.stripe.model.PaymentIntent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -36,8 +39,9 @@ public class BookingService {
     private final AvailabilitySlotRepository slotRepository;
     private final OfferService offerService;
     private final AvailabilityService availabilityService;
-    private final PaymentClient paymentClient;
-    private final ApplicationEventPublisher events;      // ⬇️ NOUVEAU : pour annoncer les événements
+    private final StripePaymentService stripe;            // paiement Stripe (mode test)
+    private final WalletClient walletClient;              // ⬇️ WALLET : appel synchrone vers wallet-service (Arij)
+    private final ApplicationEventPublisher events;
 
     // ================= JOUEUR : réserver =================
     public BookingResponse book(String playerId, BookingRequest req) {
@@ -59,6 +63,15 @@ public class BookingService {
         // --- Appel SYNCHRONE Coaching → Profile ---
         offerService.ensureCoachValidated(offer.getCoachId());
 
+        // ⬇️ WALLET — Appel SYNCHRONE Coaching → Wallet (Arij) : le joueur a-t-il assez de coins ?
+        //    Règle : 10 coins par unité de prix (30.00 → 300 coins)
+        int requiredCoins = offer.getPrice().multiply(BigDecimal.TEN).intValue();
+        WalletResponse wallet = walletClient.getByPlayer(CurrentUser.playerNumber());
+        int balance = (wallet.balance() == null) ? 0 : wallet.balance();
+        if (balance < requiredCoins)
+            throw new BusinessException("Solde insuffisant : " + balance + " coins, " + requiredCoins + " requis");
+        log.info("Wallet OK pour le joueur n°{} : {} coins (≥ {})", wallet.playerId(), balance, requiredCoins);
+
         // --- On bloque le créneau et on enregistre la réservation ---
         slot.setBooked(true);
         Booking booking = bookingRepository.save(Booking.builder()
@@ -71,18 +84,13 @@ public class BookingService {
                 .price(offer.getPrice())
                 .build());
 
-        // --- Appel SYNCHRONE Coaching → Payment ---
-        PaymentResponse payment = paymentClient.pay(new PaymentRequest(
-                "COACHING", booking.getId(), playerId, offer.getCoachId(), offer.getPrice(), "TND"));
+        // Stripe : on crée l'intention de paiement (rien n'est encore débité)
+        //    Si Stripe est injoignable → 503 et TOUT est annulé (rollback : le créneau est libéré)
+        PaymentIntent intent = stripe.createPaymentIntent(offer.getPrice(), booking.getId(), playerId);
+        booking.setPaymentId(intent.getId());              // ex : "pi_3Q..."
+        booking.setPaymentStatus(PaymentStatus.UNPAID);    // le joueur doit maintenant payer
 
-        booking.setPaymentId(payment.paymentId());
-        switch (payment.status()) {
-            case "SUCCEEDED" -> booking.setPaymentStatus(PaymentStatus.PAID);
-            case "FAILED"    -> throw new BusinessException("Paiement refusé");
-            default          -> booking.setPaymentStatus(PaymentStatus.UNPAID);
-        }
-
-        // ⬇️ NOUVEAU : événement ASYNCHRONE (envoyé à RabbitMQ après le commit)
+        // Événement ASYNCHRONE (envoyé à RabbitMQ après le commit)
         publish(CoachingEvents.BOOKED, new CoachingBooked(
                 booking.getId(), booking.getCoachId(), playerId, offer.getId(),
                 offer.getTitle(), booking.getStartAt(), booking.getPrice(), Instant.now()));
@@ -90,11 +98,33 @@ public class BookingService {
         return BookingResponse.from(booking);
     }
 
+    // ================= JOUEUR : payer sa réservation (Stripe) =================
+    public BookingResponse pay(String playerId, Long bookingId, String paymentMethod) {
+        Booking b = find(bookingId);
+
+        if (!b.getPlayerId().equals(playerId))
+            throw new ForbiddenActionException("Vous ne pouvez payer que vos propres réservations");
+        if (b.getStatus() != BookingStatus.PENDING)
+            throw new BusinessException("Seule une réservation en attente (PENDING) peut être payée");
+        if (b.getPaymentStatus() == PaymentStatus.PAID)
+            throw new BusinessException("Cette réservation est déjà payée");
+
+        // Carte refusée → BusinessException (409) : la réservation reste PENDING/UNPAID, on peut réessayer
+        PaymentIntent intent = stripe.confirm(b.getPaymentId(), paymentMethod);
+
+        if ("succeeded".equals(intent.getStatus())) {
+            b.setPaymentStatus(PaymentStatus.PAID);
+            log.info("Réservation {} payée (Stripe {})", b.getId(), intent.getId());
+        } else {
+            throw new BusinessException("Paiement non finalisé (statut Stripe : " + intent.getStatus() + ")");
+        }
+        return BookingResponse.from(b);
+    }
+
     // ================= COACH : confirmer =================
     public BookingResponse confirm(String coachId, Long bookingId) {
         Booking b = findForCoach(coachId, bookingId);
-        b.confirm();
-        // ⬇️ NOUVEAU
+        b.confirm();   // exige PENDING + PAID
         publish(CoachingEvents.CONFIRMED, new CoachingConfirmed(
                 b.getId(), b.getCoachId(), b.getPlayerId(), b.getStartAt(), Instant.now()));
         return BookingResponse.from(b);
@@ -104,7 +134,6 @@ public class BookingService {
     public BookingResponse complete(String coachId, Long bookingId) {
         Booking b = findForCoach(coachId, bookingId);
         b.complete(LocalDateTime.now());
-        // ⬇️ NOUVEAU : engagement-service donnera de l'XP au joueur
         publish(CoachingEvents.COMPLETED, new CoachingCompleted(
                 b.getId(), b.getCoachId(), b.getPlayerId(), b.getOffer().getGameId(),
                 b.getOffer().getDurationMinutes(), Instant.now()));
@@ -172,7 +201,7 @@ public class BookingService {
         return b;
     }
 
-    // ⬇️ NOUVEAU : annulation commune (joueur, coach ou système) + événement
+    // Annulation commune (joueur, coach ou système) + événement
     private void doCancel(Booking b, String by, String reason) {
         b.cancel(by, reason);
         slotRepository.findById(b.getSlotId()).ifPresent(s -> s.setBooked(false));   // libère le créneau
@@ -180,7 +209,7 @@ public class BookingService {
                 b.getId(), b.getCoachId(), b.getPlayerId(), by, reason, b.getPaymentId(), Instant.now()));
     }
 
-    // ⬇️ NOUVEAU : annonce l'événement à Spring ; EventPublisher l'enverra APRÈS le commit
+    // Annonce l'événement à Spring ; EventPublisher l'enverra APRÈS le commit
     private void publish(String routingKey, Object payload) {
         events.publishEvent(new CoachingEvents.Outgoing(routingKey, payload));
     }

@@ -1,5 +1,6 @@
 package com.esport.coaching.security;
 
+import com.esport.coaching.exception.BusinessException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -17,6 +18,18 @@ public final class CurrentUser {
     /** Le nom lisible, par exemple "coach1". */
     public static String username() {
         return jwt().getClaimAsString("preferred_username");
+    }
+
+    /**
+     * ⬇️ NOUVEAU (communication) : numéro de joueur partagé avec wallet et recruitment.
+     * Il vient de l'attribut Keycloak "player_id", ajouté dans le token par un mapper.
+     */
+    public static Long playerNumber() {
+        Object claim = jwt().getClaims().get("player_id");
+        if (claim == null) {
+            throw new BusinessException("Votre compte n'a pas de numéro de joueur (player_id) dans Keycloak");
+        }
+        return (claim instanceof Number n) ? n.longValue() : Long.valueOf(claim.toString());
     }
 
     public static boolean hasRole(String role) {
