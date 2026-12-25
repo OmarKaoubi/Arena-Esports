@@ -1,5 +1,6 @@
 package com.esport.coaching.service;
 
+import com.esport.coaching.client.RecruitmentClient;
 import com.esport.coaching.client.WalletClient;
 import com.esport.coaching.client.WalletResponse;
 import com.esport.coaching.dto.BookingRequest;
@@ -25,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -35,12 +37,16 @@ import java.util.List;
 @Transactional
 public class BookingService {
 
+    /** ⬇️ RECRUITMENT : réduction de 20 % pour les membres d'une organisation */
+    private static final BigDecimal ORGANIZATION_DISCOUNT = new BigDecimal("0.80");
+
     private final BookingRepository bookingRepository;
     private final AvailabilitySlotRepository slotRepository;
     private final OfferService offerService;
     private final AvailabilityService availabilityService;
     private final StripePaymentService stripe;            // paiement Stripe (mode test)
-    private final WalletClient walletClient;              // ⬇️ WALLET : appel synchrone vers wallet-service (Arij)
+    private final WalletClient walletClient;              // appel synchrone vers wallet-service (Arij)
+    private final RecruitmentClient recruitmentClient;    // ⬇️ RECRUITMENT : appel synchrone vers recruitment-service (Yasmine)
     private final ApplicationEventPublisher events;
 
     // ================= JOUEUR : réserver =================
@@ -63,16 +69,30 @@ public class BookingService {
         // --- Appel SYNCHRONE Coaching → Profile ---
         offerService.ensureCoachValidated(offer.getCoachId());
 
-        // ⬇️ WALLET — Appel SYNCHRONE Coaching → Wallet (Arij) : le joueur a-t-il assez de coins ?
+        // Numéro de joueur partagé (claim "player_id" du token Keycloak)
+        Long playerNumber = CurrentUser.playerNumber();
+
+        // ⬇️ RECRUITMENT — Appel SYNCHRONE Coaching → Recruitment (Yasmine) :
+        //    le joueur a-t-il une candidature ACCEPTÉE dans une organisation ? → 20 % de réduction
+        boolean organizationMember = recruitmentClient.findByPlayer(playerNumber).stream()
+                .anyMatch(a -> "ACCEPTED".equals(a.status()));
+        BigDecimal price = organizationMember
+                ? offer.getPrice().multiply(ORGANIZATION_DISCOUNT).setScale(2, RoundingMode.HALF_UP)
+                : offer.getPrice();
+        if (organizationMember)
+            log.info("Joueur n°{} membre d'une organisation : réduction de 20 % ({} → {})",
+                    playerNumber, offer.getPrice(), price);
+
+        // Appel SYNCHRONE Coaching → Wallet (Arij) : le joueur a-t-il assez de coins ?
         //    Règle : 10 coins par unité de prix (30.00 → 300 coins)
-        int requiredCoins = offer.getPrice().multiply(BigDecimal.TEN).intValue();
-        WalletResponse wallet = walletClient.getByPlayer(CurrentUser.playerNumber());
+        int requiredCoins = price.multiply(BigDecimal.TEN).intValue();
+        WalletResponse wallet = walletClient.getByPlayer(playerNumber);
         int balance = (wallet.balance() == null) ? 0 : wallet.balance();
         if (balance < requiredCoins)
             throw new BusinessException("Solde insuffisant : " + balance + " coins, " + requiredCoins + " requis");
         log.info("Wallet OK pour le joueur n°{} : {} coins (≥ {})", wallet.playerId(), balance, requiredCoins);
 
-        // --- On bloque le créneau et on enregistre la réservation ---
+        // --- On bloque le créneau et on enregistre la réservation (au prix éventuellement réduit) ---
         slot.setBooked(true);
         Booking booking = bookingRepository.save(Booking.builder()
                 .offer(offer)
@@ -81,12 +101,12 @@ public class BookingService {
                 .playerId(playerId)
                 .startAt(slot.getStartAt())
                 .endAt(slot.getEndAt())
-                .price(offer.getPrice())
+                .price(price)                              // ⬇️ RECRUITMENT : prix réduit si membre
                 .build());
 
         // Stripe : on crée l'intention de paiement (rien n'est encore débité)
         //    Si Stripe est injoignable → 503 et TOUT est annulé (rollback : le créneau est libéré)
-        PaymentIntent intent = stripe.createPaymentIntent(offer.getPrice(), booking.getId(), playerId);
+        PaymentIntent intent = stripe.createPaymentIntent(price, booking.getId(), playerId);
         booking.setPaymentId(intent.getId());              // ex : "pi_3Q..."
         booking.setPaymentStatus(PaymentStatus.UNPAID);    // le joueur doit maintenant payer
 
