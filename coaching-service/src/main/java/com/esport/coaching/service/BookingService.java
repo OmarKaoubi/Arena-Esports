@@ -17,6 +17,7 @@ import com.esport.coaching.messaging.CoachingEvents.CoachingConfirmed;
 import com.esport.coaching.payment.StripePaymentService;
 import com.esport.coaching.repository.AvailabilitySlotRepository;
 import com.esport.coaching.repository.BookingRepository;
+import com.esport.coaching.repository.OrganizationMembershipRepository;   // ⬇️ A1
 import com.esport.coaching.security.CurrentUser;
 import com.stripe.model.PaymentIntent;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +38,7 @@ import java.util.List;
 @Transactional
 public class BookingService {
 
-    /** ⬇️ RECRUITMENT : réduction de 20 % pour les membres d'une organisation */
+    /** Réduction de 20 % pour les membres d'une organisation */
     private static final BigDecimal ORGANIZATION_DISCOUNT = new BigDecimal("0.80");
 
     private final BookingRepository bookingRepository;
@@ -45,8 +46,9 @@ public class BookingService {
     private final OfferService offerService;
     private final AvailabilityService availabilityService;
     private final StripePaymentService stripe;            // paiement Stripe (mode test)
-    private final WalletClient walletClient;              // appel synchrone vers wallet-service (Arij)
-    private final RecruitmentClient recruitmentClient;    // ⬇️ RECRUITMENT : appel synchrone vers recruitment-service (Yasmine)
+    private final WalletClient walletClient;              // S1 : appel synchrone vers wallet-service (Arij)
+    private final RecruitmentClient recruitmentClient;    // S2 : appel synchrone vers recruitment-service (Yasmine)
+    private final OrganizationMembershipRepository membershipRepository;   // ⬇️ A1 : copie locale remplie par RabbitMQ
     private final ApplicationEventPublisher events;
 
     // ================= JOUEUR : réserver =================
@@ -72,18 +74,23 @@ public class BookingService {
         // Numéro de joueur partagé (claim "player_id" du token Keycloak)
         Long playerNumber = CurrentUser.playerNumber();
 
-        // ⬇️ RECRUITMENT — Appel SYNCHRONE Coaching → Recruitment (Yasmine) :
-        //    le joueur a-t-il une candidature ACCEPTÉE dans une organisation ? → 20 % de réduction
-        boolean organizationMember = recruitmentClient.findByPlayer(playerNumber).stream()
+        // ⬇️ A1 — Le joueur est-il membre d'une organisation ? → 20 % de réduction
+        //    S2 (synchrone)  : on demande à recruitment-service (Yasmine)
+        //    A1 (asynchrone) : on regarde la copie locale remplie par l'événement "offer.accepted"
+        //    Si recruitment est arrêté, la copie locale prend le relais (services découplés)
+        boolean acceptedInRecruitment = recruitmentClient.findByPlayer(playerNumber).stream()
                 .anyMatch(a -> "ACCEPTED".equals(a.status()));
+        boolean knownLocally = membershipRepository.existsByPlayerNumber(playerNumber);
+        boolean organizationMember = acceptedInRecruitment || knownLocally;
+
         BigDecimal price = organizationMember
                 ? offer.getPrice().multiply(ORGANIZATION_DISCOUNT).setScale(2, RoundingMode.HALF_UP)
                 : offer.getPrice();
         if (organizationMember)
-            log.info("Joueur n°{} membre d'une organisation : réduction de 20 % ({} → {})",
-                    playerNumber, offer.getPrice(), price);
+            log.info("Joueur n°{} membre d'une organisation (recruitment={}, copie locale={}) : réduction de 20 % ({} → {})",
+                    playerNumber, acceptedInRecruitment, knownLocally, offer.getPrice(), price);
 
-        // Appel SYNCHRONE Coaching → Wallet (Arij) : le joueur a-t-il assez de coins ?
+        // S1 — Appel SYNCHRONE Coaching → Wallet (Arij) : le joueur a-t-il assez de coins ?
         //    Règle : 10 coins par unité de prix (30.00 → 300 coins)
         int requiredCoins = price.multiply(BigDecimal.TEN).intValue();
         WalletResponse wallet = walletClient.getByPlayer(playerNumber);
@@ -101,7 +108,7 @@ public class BookingService {
                 .playerId(playerId)
                 .startAt(slot.getStartAt())
                 .endAt(slot.getEndAt())
-                .price(price)                              // ⬇️ RECRUITMENT : prix réduit si membre
+                .price(price)                              // prix réduit si membre
                 .build());
 
         // Stripe : on crée l'intention de paiement (rien n'est encore débité)
