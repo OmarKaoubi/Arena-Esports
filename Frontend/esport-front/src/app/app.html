@@ -1,0 +1,42 @@
+<div class="layout">
+  <!-- ============ Barre latérale ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">E</div>
+      <div>
+        <div class="brand-name">ESPORT</div>
+        <div class="brand-sub">COACHING PLATFORM</div>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+        <span class="ico">🎯</span> Offres
+      </a>
+      @if (auth.hasRole('PLAYER')) {
+        <a routerLink="/mes-reservations" routerLinkActive="active"><span class="ico">📋</span> Mes réservations</a>
+      }
+      @if (auth.hasRole('COACH')) {
+        <a routerLink="/coach" routerLinkActive="active"><span class="ico">🧑‍🏫</span> Espace coach</a>
+      }
+    </nav>
+
+    <div class="user-card">
+      @if (auth.isLoggedIn()) {
+        <div class="avatar">{{ initial() }}</div>
+        <div class="user-info">
+          <div class="user-name">{{ auth.username() }}</div>
+          <span class="role">{{ mainRole() }}</span>
+        </div>
+        <button class="logout" title="Déconnexion" (click)="auth.logout()">⎋</button>
+      } @else {
+        <button class="btn primary login" (click)="auth.login()">Connexion</button>
+      }
+    </div>
+  </aside>
+
+  <!-- ============ Contenu ============ -->
+  <main class="content">
+    <router-outlet />
+  </main>
+</div>
