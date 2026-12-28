@@ -18,8 +18,18 @@ public class SecurityConfig {
             "/api/coaching/coaches/**",
             // Arij : catalogue du store
             "/api/store/items/**",
-            // ⬇️ NOUVEAU (intégration) — Yasmine : offres de recrutement
+            // Yasmine : offres de recrutement
             "/api/openings/**"
+    };
+
+    // ⬇️ NOUVEAU (documentation) : Swagger UI + descriptions OpenAPI, ouverts sans token.
+    // Ce n'est que la DESCRIPTION des API : pour les tester, il faut cliquer sur "Authorize" et coller un jeton.
+    private static final String[] PUBLIC_DOCS = {
+            "/swagger-ui.html",
+            "/swagger-ui/**",
+            "/webjars/**",
+            "/v3/api-docs/**",           // swagger-config de la page Swagger
+            "/docs/**"                   // descriptions OpenAPI des microservices (routes coaching-docs, ...)
     };
 
     @Bean
@@ -27,9 +37,10 @@ public class SecurityConfig {
         return http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(ex -> ex
-                        .pathMatchers(HttpMethod.GET, PUBLIC_GET).permitAll()   // visiteur : lecture publique
+                        .pathMatchers(HttpMethod.GET, PUBLIC_GET).permitAll()    // visiteur : lecture publique
+                        .pathMatchers(HttpMethod.GET, PUBLIC_DOCS).permitAll()   // ⬇️ NOUVEAU : documentation
                         .pathMatchers("/actuator/health").permitAll()
-                        .anyExchange().authenticated())                          // tout le reste : token obligatoire
+                        .anyExchange().authenticated())                           // tout le reste : token obligatoire
                 .oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))
                 .build();
     }

@@ -17,7 +17,7 @@ import com.esport.coaching.messaging.CoachingEvents.CoachingConfirmed;
 import com.esport.coaching.payment.StripePaymentService;
 import com.esport.coaching.repository.AvailabilitySlotRepository;
 import com.esport.coaching.repository.BookingRepository;
-import com.esport.coaching.repository.OrganizationMembershipRepository;   // ⬇️ A1
+import com.esport.coaching.repository.OrganizationMembershipRepository;   // A1
 import com.esport.coaching.security.CurrentUser;
 import com.stripe.model.PaymentIntent;
 import lombok.RequiredArgsConstructor;
@@ -48,7 +48,7 @@ public class BookingService {
     private final StripePaymentService stripe;            // paiement Stripe (mode test)
     private final WalletClient walletClient;              // S1 : appel synchrone vers wallet-service (Arij)
     private final RecruitmentClient recruitmentClient;    // S2 : appel synchrone vers recruitment-service (Yasmine)
-    private final OrganizationMembershipRepository membershipRepository;   // ⬇️ A1 : copie locale remplie par RabbitMQ
+    private final OrganizationMembershipRepository membershipRepository;   // A1 : copie locale remplie par RabbitMQ
     private final ApplicationEventPublisher events;
 
     // ================= JOUEUR : réserver =================
@@ -74,7 +74,7 @@ public class BookingService {
         // Numéro de joueur partagé (claim "player_id" du token Keycloak)
         Long playerNumber = CurrentUser.playerNumber();
 
-        // ⬇️ A1 — Le joueur est-il membre d'une organisation ? → 20 % de réduction
+        // A1 — Le joueur est-il membre d'une organisation ? → 20 % de réduction
         //    S2 (synchrone)  : on demande à recruitment-service (Yasmine)
         //    A1 (asynchrone) : on regarde la copie locale remplie par l'événement "offer.accepted"
         //    Si recruitment est arrêté, la copie locale prend le relais (services découplés)
@@ -106,6 +106,7 @@ public class BookingService {
                 .slotId(slot.getId())
                 .coachId(offer.getCoachId())
                 .playerId(playerId)
+                .playerNumber(playerNumber)                // ⬇️ A2 : gardé pour l'événement coaching.completed
                 .startAt(slot.getStartAt())
                 .endAt(slot.getEndAt())
                 .price(price)                              // prix réduit si membre
@@ -158,12 +159,16 @@ public class BookingService {
     }
 
     // ================= COACH : terminer =================
+    // A2 — l'événement "coaching.completed" est écouté par wallet-service (Arij)
+    //      qui crédite des coins de récompense au joueur n° playerNumber
     public BookingResponse complete(String coachId, Long bookingId) {
         Booking b = findForCoach(coachId, bookingId);
         b.complete(LocalDateTime.now());
         publish(CoachingEvents.COMPLETED, new CoachingCompleted(
-                b.getId(), b.getCoachId(), b.getPlayerId(), b.getOffer().getGameId(),
-                b.getOffer().getDurationMinutes(), Instant.now()));
+                b.getId(), b.getCoachId(), b.getPlayerId(),
+                b.getPlayerNumber(),                       // ⬇️ A2 : numéro compris par le wallet
+                b.getOffer().getGameId(), b.getOffer().getDurationMinutes(), Instant.now()));
+        log.info("📤 coaching.completed publié : réservation {} du joueur n°{}", b.getId(), b.getPlayerNumber());
         return BookingResponse.from(b);
     }
 
