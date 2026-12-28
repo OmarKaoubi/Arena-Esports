@@ -1,0 +1,67 @@
+package tn.gaming.wallet_service.controller;
+
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import tn.gaming.wallet_service.entity.Wallet;
+import tn.gaming.wallet_service.entity.WalletTransaction;
+import tn.gaming.wallet_service.repository.WalletTransactionRepository;
+import tn.gaming.wallet_service.service.WalletService;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/wallets")
+@Tag(name = "Wallets", description = "Portefeuilles des joueurs")
+public class WalletController {
+
+    private final WalletService service;
+    private final WalletTransactionRepository transactions;
+
+    public WalletController(WalletService service, WalletTransactionRepository transactions) {
+        this.service = service;
+        this.transactions = transactions;
+    }
+
+    @GetMapping
+    public List<Wallet> getAll() {
+        return service.findAll();
+    }
+
+    @GetMapping("/{id}")
+    public Wallet getById(@PathVariable Long id) {
+        return service.findById(id);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public Wallet create(@RequestBody Wallet w) {
+        return service.create(w);
+    }
+
+    @DeleteMapping("/{id}")
+    public void delete(@PathVariable Long id) {
+        service.delete(id);
+    }
+
+    @GetMapping("/player/{playerId}")
+    public Wallet getByPlayer(@PathVariable Long playerId) {
+        return service.findByPlayer(playerId);
+    }
+
+    @PutMapping("/player/{playerId}/debit")
+    public Wallet debit(@PathVariable Long playerId, @RequestParam int amount) {
+        return service.debit(playerId, amount);
+    }
+
+    @PutMapping("/player/{playerId}/credit")
+    public Wallet credit(@PathVariable Long playerId, @RequestParam int amount) {
+        return service.credit(playerId, amount);
+    }
+
+    /** Historique alimenté de façon asynchrone par les événements RabbitMQ. */
+    @GetMapping("/player/{playerId}/transactions")
+    public List<WalletTransaction> getTransactions(@PathVariable Long playerId) {
+        return transactions.findByPlayerIdOrderByIdDesc(playerId);
+    }
+}

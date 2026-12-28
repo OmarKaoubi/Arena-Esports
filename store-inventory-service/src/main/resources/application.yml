@@ -1,0 +1,41 @@
+server:
+  port: 8085
+  error:
+    include-message: always
+
+spring:
+  application:
+    name: store-inventory-service
+  datasource:
+    url: jdbc:h2:mem:storedb;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  h2:
+    console:
+      enabled: true
+      settings:
+        web-allow-others: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:8180/realms/esport/protocol/openid-connect/certs
+  # RabbitMQ (communication asynchrone) : localhost en local, rabbitmq dans Docker
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: 5672
+    username: ${RABBITMQ_USER:gaming}
+    password: ${RABBITMQ_PASSWORD:gaming123}
+
+eureka:
+  client:
+    service-url:
+      # localhost en local, http://eureka-server:8761/eureka/ dans Docker
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    # nom sous lequel les autres services joignent celui-ci (nom du conteneur dans Docker)
+    hostname: ${INSTANCE_HOSTNAME:localhost}

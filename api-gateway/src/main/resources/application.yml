@@ -1,0 +1,30 @@
+server:
+  port:  8888
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        # lb:// = adresse trouvée dans Eureka (load balancing)
+        - id: wallet-service
+          uri: lb://wallet-service
+          predicates:
+            - Path=/api/wallets,/api/wallets/**
+        - id: store-inventory-service
+          uri: lb://store-inventory-service
+          predicates:
+            - Path=/api/store,/api/store/**,/api/inventory/**
+
+# Keycloak : localhost en local ; dans Docker les clés sont lues sur http://keycloak:8080
+keycloak:
+  jwks-uri: ${KEYCLOAK_JWKS:http://localhost:8180/realms/gaming-store/protocol/openid-connect/certs}
+  issuer: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/gaming-store}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    hostname: ${INSTANCE_HOSTNAME:localhost}
