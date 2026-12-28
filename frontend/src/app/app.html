@@ -1,11 +1,25 @@
-<nav>
-  <span class="logo">🎮 Gaming Store</span>
-  <a routerLink="/store" routerLinkActive="active">Boutique</a>
-  <a routerLink="/inventory" routerLinkActive="active">Mon inventaire</a>
-  <a routerLink="/history" routerLinkActive="active">Historique</a>
-  <a routerLink="/admin" routerLinkActive="active">Admin</a>
-  <a routerLink="/login" routerLinkActive="active">Connexion</a>
-</nav>
-<main>
-  <router-outlet />
-</main>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand-box">🎮 Arena</div>
+
+    @if (loggedIn()) {
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">🏠 Accueil</a>
+    <a routerLink="/store" routerLinkActive="active">🛒 Boutique</a>
+    <a routerLink="/inventory" routerLinkActive="active">🎒 Mon inventaire</a>
+    <a routerLink="/history" routerLinkActive="active">📜 Historique</a>
+    @if (auth.isAdmin()) {
+    <a routerLink="/admin" routerLinkActive="active">⚙️ Admin</a>
+    }
+    }
+
+    <div class="spacer"></div>
+
+    @if (loggedIn()) {
+    <button (click)="logout()">Déconnexion</button>
+    }
+  </aside>
+
+  <main>
+    <router-outlet />
+  </main>
+</div>
