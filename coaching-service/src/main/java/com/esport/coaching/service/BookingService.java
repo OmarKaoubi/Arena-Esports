@@ -14,6 +14,7 @@ import com.esport.coaching.messaging.CoachingEvents.CoachingBooked;
 import com.esport.coaching.messaging.CoachingEvents.CoachingCancelled;
 import com.esport.coaching.messaging.CoachingEvents.CoachingCompleted;
 import com.esport.coaching.messaging.CoachingEvents.CoachingConfirmed;
+import com.esport.coaching.messaging.CoachingEvents.WalletHistoryEvent;   // ⬇️ A2
 import com.esport.coaching.payment.StripePaymentService;
 import com.esport.coaching.repository.AvailabilitySlotRepository;
 import com.esport.coaching.repository.BookingRepository;
@@ -106,7 +107,7 @@ public class BookingService {
                 .slotId(slot.getId())
                 .coachId(offer.getCoachId())
                 .playerId(playerId)
-                .playerNumber(playerNumber)                // ⬇️ A2 : gardé pour l'événement coaching.completed
+                .playerNumber(playerNumber)                // gardé pour les événements de fin de séance
                 .startAt(slot.getStartAt())
                 .endAt(slot.getEndAt())
                 .price(price)                              // prix réduit si membre
@@ -159,16 +160,32 @@ public class BookingService {
     }
 
     // ================= COACH : terminer =================
-    // A2 — l'événement "coaching.completed" est écouté par wallet-service (Arij)
-    //      qui crédite des coins de récompense au joueur n° playerNumber
+    // ⬇️ A2 — deux messages asynchrones sont publiés APRÈS le commit :
+    //   1) "coaching.completed"            → contrat de coaching, pour tous les abonnés
+    //   2) "inventory.coaching-completed"  → écouté par wallet-service (Arij), qui l'ajoute
+    //      à l'historique du joueur SANS modification de son code (on respecte son format)
     public BookingResponse complete(String coachId, Long bookingId) {
         Booking b = findForCoach(coachId, bookingId);
         b.complete(LocalDateTime.now());
+
         publish(CoachingEvents.COMPLETED, new CoachingCompleted(
                 b.getId(), b.getCoachId(), b.getPlayerId(),
-                b.getPlayerNumber(),                       // ⬇️ A2 : numéro compris par le wallet
+                b.getPlayerNumber(),
                 b.getOffer().getGameId(), b.getOffer().getDurationMinutes(), Instant.now()));
-        log.info("📤 coaching.completed publié : réservation {} du joueur n°{}", b.getId(), b.getPlayerNumber());
+
+        if (b.getPlayerNumber() != null) {
+            int coins = b.getPrice().multiply(BigDecimal.TEN).intValue();   // même règle que S1 : 10 coins / €
+            publish(CoachingEvents.WALLET_HISTORY, new WalletHistoryEvent(
+                    "COACHING_COMPLETED",
+                    b.getPlayerNumber(),
+                    b.getId(),
+                    "Séance de coaching terminée : " + b.getOffer().getTitle(),
+                    coins,
+                    LocalDateTime.now().toString()));
+        }
+
+        log.info("📤 Séance {} terminée : coaching.completed + inventory.coaching-completed publiés (joueur n°{})",
+                b.getId(), b.getPlayerNumber());
         return BookingResponse.from(b);
     }
 
