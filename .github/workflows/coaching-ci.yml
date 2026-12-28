@@ -8,15 +8,15 @@ name: CI coaching-service
 
 on:
   push:
-    branches: [ master, main ]
+    branches: [ main, master ]
     paths:
-      - "coaching-service/**"
-      - "docker-compose.yml"
+      - "Backend/coaching-service/**"          # ⬇️ MODIFIÉ : dossier Backend/
+      - "Backend/docker-compose.yml"           # ⬇️ MODIFIÉ
       - ".github/workflows/coaching-ci.yml"
   pull_request:
     paths:
-      - "coaching-service/**"
-      - "docker-compose.yml"
+      - "Backend/coaching-service/**"          # ⬇️ MODIFIÉ
+      - "Backend/docker-compose.yml"           # ⬇️ MODIFIÉ
       - ".github/workflows/coaching-ci.yml"
   workflow_dispatch:          # bouton "Run workflow" pour la lancer à la main (démo)
 
@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: coaching-service
+        working-directory: Backend/coaching-service   # ⬇️ MODIFIÉ
 
     steps:
       - name: Récupérer le code
@@ -54,7 +54,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: rapports-tests-coaching
-          path: coaching-service/target/surefire-reports/
+          path: Backend/coaching-service/target/surefire-reports/   # ⬇️ MODIFIÉ
 
   # ---------------------------------------------------------
   # 2) Vérification du docker-compose.yml (syntaxe + variables)
@@ -67,4 +67,4 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Vérifier docker-compose.yml
-        run: docker compose config --quiet && echo "✅ docker-compose.yml valide"
+        run: docker compose -f Backend/docker-compose.yml config --quiet && echo "✅ docker-compose.yml valide"   # ⬇️ MODIFIÉ

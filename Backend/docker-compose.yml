@@ -1,8 +1,8 @@
 # =========================================================
 # 🎮 ESPORT PLATFORM — toute la plateforme
-# Lancer  : docker compose up -d --build
+# Lancer  (depuis le dossier Backend/) : docker compose up -d --build
 # Arrêter : docker compose down        (ajouter -v pour effacer les données)
-# Secrets : copier .env.example en .env et y mettre STRIPE_SECRET_KEY (jamais poussé sur Git)
+# Secrets : copier .env.example en .env (dans Backend/) et y mettre STRIPE_SECRET_KEY (jamais poussé sur Git)
 # =========================================================
 name: esport-platform
 
@@ -29,10 +29,10 @@ services:
   mysql:
     image: mysql:8.4
     environment:
-      MYSQL_ALLOW_EMPTY_PASSWORD: "yes" # même config que esport-mysql (root sans mot de passe)
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes" # root sans mot de passe (environnement de développement)
       MYSQL_DATABASE: recruitment_db    # base de Yasmine créée au premier démarrage
     ports:
-      - "3310:3306"                     # même port que l'ancien conteneur esport-mysql
+      - "3310:3306"
     volumes:
       - mysql-data:/var/lib/mysql       # les données survivent à "docker compose down"
     healthcheck:
@@ -130,6 +130,7 @@ services:
 
   # ---------------------------------------------------------
   # 💰 Arij — wallet (H2 en mémoire)
+  # ⚠️ Arij pousse son code dans Backend/wallet-service
   # ---------------------------------------------------------
   wallet-service:
     build: ./wallet-service
@@ -148,6 +149,7 @@ services:
 
   # ---------------------------------------------------------
   # 🛒 Arij — store + inventaire (H2 en mémoire)
+  # ⚠️ Arij pousse son code dans Backend/store-inventory-service
   # ---------------------------------------------------------
   store-inventory-service:
     build: ./store-inventory-service
@@ -166,6 +168,7 @@ services:
 
   # ---------------------------------------------------------
   # 🏆 Yasmine — recrutement (MySQL)
+  # ⚠️ Yasmine pousse son code dans Backend/recruitment-service
   # Ses propriétés "localhost" sont remplacées par des variables d'environnement
   # (Spring Boot : spring.datasource.url → SPRING_DATASOURCE_URL, etc.)
   # ---------------------------------------------------------
@@ -189,9 +192,9 @@ services:
   # 🅰️ Front-end Angular (équipe) — servi par nginx
   # ---------------------------------------------------------
   frontend:
-    build: ./Frontend/esport-front
+    build: ../Frontend/esport-front     # ⬇️ MODIFIÉ : le front est à côté de Backend/
     ports:
-      - "4200:80"                       # même adresse qu'en développement : http://localhost:4200
+      - "4200:80"                       # http://localhost:4200
     depends_on:
       gateway-service: { condition: service_started }
       keycloak:        { condition: service_healthy }
