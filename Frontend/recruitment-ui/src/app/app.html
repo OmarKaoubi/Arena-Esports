@@ -1,0 +1,39 @@
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">E</div>
+      <div>
+        <div class="brand-name">ESPORT</div>
+        <div class="brand-sub">RECRUITMENT PLATFORM</div>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <a routerLink="/dashboard" routerLinkActive="active"><span class="ico">🏠</span> Dashboard</a>
+      <a routerLink="/offres" routerLinkActive="active"><span class="ico">💼</span> Offres</a>
+      <a routerLink="/candidatures" routerLinkActive="active"><span class="ico">👥</span> Candidatures</a>
+      <a routerLink="/communications" routerLinkActive="active"><span class="ico">🔗</span> Communications</a>
+    </nav>
+
+    <div class="user-card">
+      @if (secured) {
+        <div class="avatar">{{ initial }}</div>
+        <div class="user-info">
+          <div class="user-name">{{ user }}</div>
+          <span class="role">{{ role }}</span>
+        </div>
+        <button class="logout" title="Déconnexion" (click)="logout()">⎋</button>
+      } @else {
+        <div class="avatar">🔓</div>
+        <div class="user-info">
+          <div class="user-name">Mode libre</div>
+          <span class="role">SANS KEYCLOAK</span>
+        </div>
+      }
+    </div>
+  </aside>
+
+  <main class="content">
+    <router-outlet />
+  </main>
+</div>

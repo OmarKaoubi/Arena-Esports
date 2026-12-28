@@ -1,0 +1,2 @@
+- `architecture.png` / `architecture.svg` : architecture finale (source Graphviz : `architecture.dot`, régénérer avec `dot -Tpng architecture.dot -o architecture.png`).
+- `sequences.md` : 7 diagrammes de séquence (connexion, 401/403, synchrone + asynchrone, candidature, match.finished, écosystème des 2 partenaires, événement coaching).
