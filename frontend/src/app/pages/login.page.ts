@@ -32,12 +32,12 @@ export class LoginPage {
 
   login() {
     this.auth.login(this.username, this.password).subscribe({
-      next: () => this.router.navigate(['/store']),
+      next: () => this.router.navigate(['/']),
       error: () => this.error.set('Identifiants incorrects')
     });
   }
   logout() {
     this.auth.logout();
-    this.router.navigate(['/store']);
+    this.router.navigate(['/']);
   }
 }
