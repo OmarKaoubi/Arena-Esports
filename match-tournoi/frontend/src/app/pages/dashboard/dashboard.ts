@@ -3,7 +3,8 @@ import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
-import { Match, Rating, Stats, Tournament } from '../../core/models';
+import { config } from '../../core/config';
+import { LiveStream, Match, Rating, Stats, Tournament } from '../../core/models';
 import { Player } from '../../shared/player';
 import { StatusBadge } from '../../shared/status-badge';
 
@@ -37,7 +38,7 @@ const NAMES: Record<string, string> = { LIVE: 'En direct', FINISHED: 'Terminés'
         <div class="grid cols-4 kpis">
           <div class="card kpi"><div class="ic v">🏆</div><div><b>{{ s.tournaments }}</b><span>Tournois</span></div></div>
           <div class="card kpi"><div class="ic c">⚔️</div><div><b>{{ s.matches }}</b><span>Matchs joués ou prévus</span></div></div>
-          <div class="card kpi"><div class="ic g">👥</div><div><b>{{ s.players }}</b><span>Joueurs classés</span></div></div>
+          <div class="card kpi"><div class="ic g">👥</div><div><b>{{ s.players }}</b><span>Joueurs inscrits</span></div></div>
           <div class="card kpi"><div class="ic p">🔴</div><div><b>{{ s.matchesByStatus['LIVE'] }}</b><span>Matchs en direct</span></div></div>
         </div>
 
@@ -67,7 +68,7 @@ const NAMES: Record<string, string> = { LIVE: 'En direct', FINISHED: 'Terminés'
             <div class="list">
               @for (m of live(); track m.id) {
                 <a class="item" [routerLink]="m.tournamentId ? ['/tournaments', m.tournamentId] : ['/matches']">
-                  <app-player [id]="m.firstPlayerId" [size]="30" /><span class="vs">VS</span><app-player [id]="m.secondPlayerId" [size]="30" />
+                  <app-player [id]="m.firstPlayerId" [name]="m.firstPlayerName" [size]="30" /><span class="vs">VS</span><app-player [id]="m.secondPlayerId" [name]="m.secondPlayerName" [size]="30" />
                   <app-status class="end" status="LIVE" />
                 </a>
               } @empty { <p class="muted">Aucun match en direct pour le moment.</p> }
@@ -79,13 +80,38 @@ const NAMES: Record<string, string> = { LIVE: 'En direct', FINISHED: 'Terminés'
             <div class="list">
               @for (r of top(); track r.playerId; let i = $index) {
                 <div class="item">
-                  <span class="rk r{{ i + 1 }}">{{ i + 1 }}</span><app-player [id]="r.playerId" [size]="30" />
+                  <span class="rk r{{ i + 1 }}">{{ i + 1 }}</span><app-player [id]="r.playerId" [name]="r.playerName" [size]="30" [link]="true" />
                   <b class="end elo">{{ r.elo }}</b>
                 </div>
               } @empty { <p class="muted">Pas encore de classement.</p> }
             </div>
           </div>
         </div>
+
+        @if (streams().length) {
+          <div class="row spread" style="margin:30px 0 14px"><h2>📺 Joueurs en direct</h2><a class="muted" [href]="sites.stream">Arena Live →</a></div>
+          <div class="grid cols-4">
+            @for (s of streams(); track s.id) {
+              <a class="card hover" [href]="sites.stream + '/streams/' + s.id">
+                <div class="row spread"><app-player [id]="s.streamerId" [name]="s.streamerName" [size]="28" /><span class="muted small">👁 {{ s.viewerCount }}</span></div>
+                <h3 style="margin-top:12px">{{ s.title }}</h3>
+                <p class="muted small" style="margin:4px 0 0">{{ s.gameName }}</p>
+              </a>
+            }
+          </div>
+        }
+
+        @if (mine().length) {
+          <div class="row spread" style="margin:30px 0 14px"><h2>Mes prochains matchs</h2><a class="muted" [routerLink]="['/players', auth.playerId()]">Mon historique →</a></div>
+          <div class="grid cols-4">
+            @for (m of mine(); track m.id) {
+              <a class="card hover mm" [routerLink]="['/tournaments', m.tournamentId]">
+                <div class="row spread"><app-status [status]="m.status" /><span class="muted small">Round {{ m.round ?? '—' }}</span></div>
+                <div class="vsline"><app-player [id]="m.firstPlayerId" [name]="m.firstPlayerName" [size]="28" /><span class="vs">VS</span><app-player [id]="m.secondPlayerId" [name]="m.secondPlayerName" [size]="28" /></div>
+              </a>
+            }
+          </div>
+        }
 
         <div class="row spread" style="margin:34px 0 14px"><h2>Tournois récents</h2><a class="muted" routerLink="/tournaments">Tous les tournois →</a></div>
         <div class="grid cols-4">
@@ -126,15 +152,20 @@ const NAMES: Record<string, string> = { LIVE: 'En direct', FINISHED: 'Terminés'
     .rk { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font: 700 14px var(--font-display); background: var(--surface-2); }
     .r1 { background: linear-gradient(135deg, #ffd54a, #ff9f1a); color: #3a2600; } .r2 { background: linear-gradient(135deg, #e6ebf5, #aab4c8); color: #26303f; } .r3 { background: linear-gradient(135deg, #e8a36e, #b9692f); color: #2e1706; }
     .elo { font: 700 20px var(--font-display); color: var(--cyan); }
+    .mm { display: flex; flex-direction: column; gap: 12px; } .vsline { display: flex; flex-direction: column; gap: 6px; }
   `],
 })
 export class Dashboard {
   private readonly api = inject(ApiService);
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
 
   readonly stats = signal<Stats | null>(null);
   readonly live = signal<Match[]>([]);
+  /** Directs du microservice Stream. */
+  readonly streams = signal<LiveStream[]>([]);
+  readonly sites = config.sites;
   readonly top = signal<Rating[]>([]);
+  readonly mine = signal<Match[]>([]);
   readonly tournaments = signal<Tournament[]>([]);
 
   readonly firstName = computed(() => (this.auth.user()?.name ?? '').split(' ')[0] || 'champion');
@@ -155,6 +186,7 @@ export class Dashboard {
   });
 
   constructor() {
+    this.api.liveStreamsWithNames(4).subscribe(s => this.streams.set(s));
     forkJoin({
       stats: this.api.stats(),
       live: this.api.matches({ status: 'LIVE', size: 5 }),
@@ -167,6 +199,12 @@ export class Dashboard {
       const played = r.tournaments.content.find(t => t.status === 'IN_PROGRESS' || t.status === 'FINISHED');
       const gameId = (played ?? r.tournaments.content[0])?.gameId ?? 1;
       this.api.leaderboard(gameId, 5).subscribe(t => this.top.set(t));
+      // mes matchs en direct ou à venir
+      const me = this.auth.playerId();
+      if (me) {   // un visiteur n'a pas de matchs
+        forkJoin([this.api.matches({ playerId: me, status: 'LIVE', size: 4 }), this.api.matches({ playerId: me, status: 'SCHEDULED', size: 4 })])
+          .subscribe(([live, next]) => this.mine.set([...live.content, ...next.content].slice(0, 4)));
+      }
     });
   }
 }

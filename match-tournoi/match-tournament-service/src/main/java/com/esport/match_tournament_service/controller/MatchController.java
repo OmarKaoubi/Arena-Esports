@@ -32,8 +32,9 @@ public class MatchController {
     public PageResponse<MatchResponse> findAll(
             @RequestParam(required = false) Long tournamentId,
             @RequestParam(required = false) MatchStatus status,
+            @RequestParam(required = false) String playerId,
             @PageableDefault(size = 20, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
-        return matchService.findAll(tournamentId, status, pageable);
+        return matchService.findAll(tournamentId, status, playerId, pageable);
     }
 
     @GetMapping("/{id}")
@@ -54,5 +55,11 @@ public class MatchController {
     @PutMapping("/{id}/cancel")
     public MatchResponse cancel(@PathVariable Long id) {
         return matchService.cancel(id);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        matchService.delete(id);
     }
 }

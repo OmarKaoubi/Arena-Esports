@@ -1,7 +1,7 @@
 {
   "realm": "esport",
   "enabled": true,
-  "displayName": "Esport Arena",
+  "displayName": "NexusPlay",
   "registrationAllowed": true,
   "loginWithEmailAllowed": true,
   "resetPasswordAllowed": true,
@@ -37,8 +37,27 @@
   },
   "clients": [
     {
+      "clientId": "stream-web",
+      "name": "Arena Live (Stream)",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:4300/*"],
+      "webOrigins": ["http://localhost:4300"],
+      "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "http://localhost:4300/*" }
+    },
+    {
+      "clientId": "smart-training-web",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:3000/*"],
+      "webOrigins": ["http://localhost:3000"],
+      "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "http://localhost:3000/*" }
+    },
+    {
       "clientId": "esport-web",
-      "name": "Esport Arena (Angular)",
+      "name": "NexusPlay (Angular)",
       "enabled": true,
       "publicClient": true,
       "standardFlowEnabled": true,
@@ -54,6 +73,17 @@
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "+"
       }
+    },
+    {
+      "clientId": "esport-admin-service",
+      "name": "NexusPlay admin service (gestion des comptes)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "esport-admin-secret-dev",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
     }
   ],
   "users": [
@@ -113,6 +143,17 @@
       "realmRoles": [
         "PLAYER"
       ]
+    },
+    {
+      "username": "service-account-esport-admin-service",
+      "enabled": true,
+      "serviceAccountClientId": "esport-admin-service",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users"
+        ]
+      }
     }
   ]
 }

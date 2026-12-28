@@ -4,7 +4,7 @@ import com.esport.match_tournament_service.dto.StatsResponse;
 import com.esport.match_tournament_service.enums.MatchStatus;
 import com.esport.match_tournament_service.enums.TournamentStatus;
 import com.esport.match_tournament_service.repository.MatchRepository;
-import com.esport.match_tournament_service.repository.PlayerRatingRepository;
+import com.esport.match_tournament_service.repository.PlayerRepository;
 import com.esport.match_tournament_service.repository.TournamentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,7 +23,7 @@ public class StatsController {
 
     private final TournamentRepository tournamentRepository;
     private final MatchRepository matchRepository;
-    private final PlayerRatingRepository playerRatingRepository;
+    private final PlayerRepository playerRepository;
 
     @GetMapping
     @Transactional(readOnly = true)
@@ -35,6 +35,6 @@ public class StatsController {
         Arrays.stream(MatchStatus.values())
                 .forEach(s -> matches.put(s.name(), matchRepository.countByStatus(s)));
         return new StatsResponse(tournamentRepository.count(), matchRepository.count(),
-                playerRatingRepository.countPlayers(), tournaments, matches);
+                playerRepository.count(), tournaments, matches);
     }
 }

@@ -11,10 +11,17 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.test.context.ActiveProfiles;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPrivateKey;
@@ -23,21 +30,17 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** End-to-end API test on H2 (profile "demo"): no MySQL, RabbitMQ or Eureka needed. */
+/** Test bout en bout sur H2 (profil "test") : vrais JWT signés localement, vraie chaîne de sécurité. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
-@Import(MatchTournamentApiTest.JwtTestConfig.class)
+@Import({MatchTournamentApiTest.JwtTestConfig.class, MatchTournamentApiTest.StubDirectoryConfig.class})
 class MatchTournamentApiTest {
 
     static final KeyPair KEYS = generateKeys();
+    static final JsonMapper JSON = JsonMapper.builder().build();
 
     static KeyPair generateKeys() {
         try {
@@ -49,7 +52,6 @@ class MatchTournamentApiTest {
         }
     }
 
-    /** Remplace la validation Keycloak par une clé de test : même chaîne de sécurité, tokens signés localement. */
     @TestConfiguration
     static class JwtTestConfig {
         @Bean
@@ -58,9 +60,37 @@ class MatchTournamentApiTest {
         }
     }
 
-    static String token(String user, String... roles) throws Exception {
+    /** Faux annuaire Keycloak : enregistre les appels, pas de réseau. */
+    static class StubUserDirectory implements com.esport.match_tournament_service.identity.UserDirectory {
+        final java.util.List<String> calls = new java.util.concurrent.CopyOnWriteArrayList<>();
+        final java.util.Map<String, java.util.Set<String>> roles = new java.util.concurrent.ConcurrentHashMap<>();
+        volatile boolean down;
+
+        private void check() {
+            if (down) throw new com.esport.match_tournament_service.identity.IdentityProviderException("down", null);
+        }
+        @Override public void setEnabled(String id, boolean enabled) { check(); calls.add((enabled ? "enable " : "disable ") + id); }
+        @Override public void logout(String id) { check(); calls.add("logout " + id); }
+        @Override public void delete(String id) { check(); calls.add("delete " + id); }
+        @Override public java.util.Set<String> realmRoles(String id) { check(); return roles.getOrDefault(id, java.util.Set.of("PLAYER")); }
+    }
+
+    @TestConfiguration
+    static class StubDirectoryConfig {
+        @Bean
+        @org.springframework.context.annotation.Primary
+        StubUserDirectory stubUserDirectory() {
+            return new StubUserDirectory();
+        }
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    StubUserDirectory directory;
+
+    /** sub = identifiant du joueur, comme dans un token Keycloak. */
+    static String token(String sub, String name, String... roles) throws Exception {
         JWTClaimsSet claims = new JWTClaimsSet.Builder()
-                .subject(user).claim("preferred_username", user)
+                .subject(sub).claim("preferred_username", sub).claim("name", name)
                 .claim("realm_access", Map.of("roles", List.of(roles)))
                 .expirationTime(new Date(System.currentTimeMillis() + 600_000)).build();
         SignedJWT jwt = new SignedJWT(new JWSHeader(JWSAlgorithm.RS256), claims);
@@ -68,19 +98,15 @@ class MatchTournamentApiTest {
         return jwt.serialize();
     }
 
-    private String organizer;
-
     @Value("${local.server.port}")
     int port;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    com.esport.match_tournament_service.outbox.OutboxRepository outbox;
+
     private final HttpClient http = HttpClient.newHttpClient();
 
-    private HttpResponse<String> send(String method, String path, String body) throws Exception {
-        if (organizer == null) organizer = token("organizer", "ORGANIZER", "PLAYER");
-        return send(method, path, body, organizer);
-    }
-
-    private HttpResponse<String> send(String method, String path, String body, String token) throws Exception {
+    private HttpResponse<String> call(String method, String path, String body, String token) throws Exception {
         HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                 .header("Content-Type", "application/json");
         if (token != null) b.header("Authorization", "Bearer " + token);
@@ -88,74 +114,352 @@ class MatchTournamentApiTest {
         return http.send(b.build(), HttpResponse.BodyHandlers.ofString());
     }
 
-    private long idOf(HttpResponse<String> r) {
-        var m = java.util.regex.Pattern.compile("\"id\":(\\d+)").matcher(r.body());
-        assertTrue(m.find(), r.body());
-        return Long.parseLong(m.group(1));
+    private JsonNode json(HttpResponse<String> r) {
+        return JSON.readTree(r.body());
     }
 
-    @Test
-    void securityAndPagination() throws Exception {
-        assertEquals(401, send("GET", "/api/tournaments", null, null).statusCode(), "no token");
-        assertEquals(401, send("GET", "/api/tournaments", null, "garbage").statusCode(), "bad token");
-        String player = token("player", "PLAYER");
-        assertEquals(200, send("GET", "/api/tournaments", null, player).statusCode(), "player can read");
-        assertEquals(403, send("POST", "/api/tournaments", "{\"name\":\"X\",\"gameId\":1}", player).statusCode(),
-                "player cannot write");
-        assertEquals(200, send("GET", "/actuator/health", null, null).statusCode(), "health is public");
+    private void expect(int status, HttpResponse<String> r) {
+        assertEquals(status, r.statusCode(), r.body());
+    }
 
-        for (int i = 0; i < 3; i++) {
-            assertEquals(201, send("POST", "/api/tournaments", "{\"name\":\"Page cup " + i + "\",\"gameId\":3}").statusCode());
+    @org.springframework.beans.factory.annotation.Autowired
+    com.esport.match_tournament_service.notification.NotificationService notifications;
+
+    /** Événement stream.started : les autres participants des tournois du joueur sont prévenus, une seule fois. */
+    @Test
+    void streamStartedNotifiesTheOtherParticipantsOnce() throws Exception {
+        String org = token("st-org", "Stream Orga", "ORGANIZER", "PLAYER");
+        String streamer = token("st-1", "Streameuse", "PLAYER");
+        String rival = token("st-2", "Rival", "PLAYER");
+        String outsider = token("st-3", "Hors Tournoi", "PLAYER");
+        for (String t : new String[]{org, streamer, rival, outsider}) call("GET", "/api/me", null, t);
+        for (String name : new String[]{"Coupe Stream A", "Coupe Stream B"}) {      // deux tournois en commun : une seule alerte
+            long id = json(call("POST", "/api/tournaments", "{\"name\":\"" + name + "\",\"gameId\":1}", org)).get("id").asLong();
+            expect(200, call("PUT", "/api/tournaments/" + id + "/open", null, org));
+            assertEquals(2, call("POST", "/api/tournaments/" + id + "/register", null, streamer).statusCode() / 100);
+            assertEquals(2, call("POST", "/api/tournaments/" + id + "/register", null, rival).statusCode() / 100);
         }
-        var page = send("GET", "/api/tournaments?size=2&page=0&q=page%20cup", null, player);
-        assertTrue(page.body().contains("\"size\":2") && page.body().contains("\"totalElements\":3")
-                && page.body().contains("\"totalPages\":2"), page.body());
-        assertTrue(send("GET", "/api/stats", null, player).body().contains("\"tournaments\":"));
-        assertEquals(400, send("GET", "/api/tournaments?status=NOPE", null, player).statusCode());
+        // corps réel de l'événement : les champs inconnus sont ignorés
+        var event = JSON.readValue("{\"eventId\":\"e\",\"eventType\":\"StreamStarted\",\"version\":1,\"streamId\":\"s-1\",\"streamerId\":\"st-1\","
+                + "\"title\":\"Finale\",\"game\":{\"code\":\"valorant\",\"name\":\"Valorant\"},\"platform\":\"NATIVE\",\"startedAt\":\"2026-12-28T18:00:00Z\"}",
+                com.esport.match_tournament_service.messaging.StreamStartedEvent.class);
+        assertEquals(1, notifications.streamStarted(event));
+        assertEquals(0, notifications.streamStarted(event));                        // livré deux fois
+
+        JsonNode page = json(call("GET", "/api/me/notifications", null, rival));
+        assertEquals(1, page.get("unread").asInt());
+        assertEquals("STREAM_STARTED", page.get("items").get(0).get("type").asText());
+        assertEquals("s-1", page.get("items").get(0).get("streamId").asText());
+        assertTrue(page.get("items").get(0).get("title").asText().contains("Streameuse"));
+        assertEquals(0, json(call("GET", "/api/me/notifications", null, streamer)).get("unread").asInt());
+        assertEquals(0, json(call("GET", "/api/me/notifications", null, outsider)).get("unread").asInt());
+
+        // joueur inconnu de la plateforme : ignoré
+        assertEquals(0, notifications.streamStarted(new com.esport.match_tournament_service.messaging.StreamStartedEvent("s-2", "inconnu", "X")));
     }
 
     @Test
-    void fullLifecycleWithEloAndErrors() throws Exception {
-        var t = send("POST", "/api/tournaments",
-                "{\"name\":\"Cup\",\"gameId\":7,\"maxParticipants\":2}");
-        assertEquals(201, t.statusCode());
-        long tid = idOf(t);
+    void security() throws Exception {
+        String player = token("p-sec", "Sec Player", "PLAYER");
+        // VISITOR (anonyme) : lecture seule des données publiques
+        expect(200, call("GET", "/api/tournaments", null, null));
+        expect(200, call("GET", "/api/matches", null, null));
+        expect(200, call("GET", "/api/players", null, null));
+        expect(200, call("GET", "/api/stats", null, null));
+        expect(401, call("GET", "/api/me", null, null));                       // profil : connexion requise
+        expect(401, call("POST", "/api/tournaments", "{\"name\":\"X\",\"gameId\":1}", null));
+        expect(401, call("POST", "/api/tournaments/1/register", null, null));  // s'inscrire : connexion requise
+        expect(401, call("DELETE", "/api/tournaments/1", null, null));
+        assertTrue(!json(call("GET", "/api/tournaments", null, null)).has("error"));
+        expect(401, call("GET", "/api/tournaments", null, "garbage"));         // un token invalide reste refusé
+        expect(200, call("GET", "/api/tournaments", null, player));
+        expect(403, call("POST", "/api/tournaments", "{\"name\":\"X\",\"gameId\":1}", player));
+        expect(403, call("DELETE", "/api/tournaments/1", null, player));
+        expect(200, call("GET", "/actuator/health", null, null));
+        expect(400, call("GET", "/api/tournaments?status=NOPE", null, player));
+    }
 
-        String match = "{\"tournamentId\":" + tid + ",\"gameId\":7,\"firstPlayerId\":1,\"secondPlayerId\":2,\"round\":1}";
-        assertEquals(409, send("POST", "/api/matches", match).statusCode(), "tournament still DRAFT");
-        assertEquals(200, send("PUT", "/api/tournaments/" + tid + "/open", null).statusCode());
+    @Test
+    void realPlayersRegisterAndPlayAFullBracket() throws Exception {
+        String org = token("org-1", "Olivia Organizer", "ORGANIZER", "PLAYER");
+        String admin = token("adm-1", "Adam Admin", "ADMIN", "ORGANIZER", "PLAYER");
+        String[] names = {"Alice Martin", "Bruno Costa", "Chloe Diaz", "Dylan Evans", "Emma Fox"};
+        String[] ids = {"u-alice", "u-bruno", "u-chloe", "u-dylan", "u-emma"};
+        String[] tokens = new String[5];
+        for (int i = 0; i < 5; i++) {
+            tokens[i] = token(ids[i], names[i], "PLAYER");
+            JsonNode me = json(call("GET", "/api/me", null, tokens[i]));
+            assertEquals(ids[i], me.get("id").asText());
+            assertEquals(names[i], me.get("displayName").asText());
+        }
 
-        assertEquals(400, send("POST", "/api/matches",
-                "{\"gameId\":7,\"firstPlayerId\":1,\"secondPlayerId\":1}").statusCode(), "same player -> 400, not 500");
-        assertEquals(400, send("POST", "/api/matches",
-                match.replace("\"gameId\":7", "\"gameId\":8")).statusCode(), "wrong game for tournament");
-        assertEquals(400, send("POST", "/api/matches", "{bad json").statusCode());
+        // --- tournoi à 4 places
+        var created = call("POST", "/api/tournaments", "{\"name\":\"Real Cup\",\"gameId\":9,\"maxParticipants\":4}", org);
+        expect(201, created);
+        long tid = json(created).get("id").asLong();
+        expect(409, call("POST", "/api/tournaments/" + tid + "/register", null, tokens[0]));   // encore DRAFT
+        expect(200, call("PUT", "/api/tournaments/" + tid + "/open", null, org));
 
-        var m = send("POST", "/api/matches", match);
-        assertEquals(201, m.statusCode());
-        long mid = idOf(m);
-        assertEquals(409, send("POST", "/api/matches",
-                match.replace("\"secondPlayerId\":2", "\"secondPlayerId\":3")).statusCode(), "maxParticipants=2");
+        for (int i = 0; i < 4; i++) expect(200, call("POST", "/api/tournaments/" + tid + "/register", null, tokens[i]));
+        expect(409, call("POST", "/api/tournaments/" + tid + "/register", null, tokens[0]));   // déjà inscrit
+        var full = call("POST", "/api/tournaments/" + tid + "/register", null, tokens[4]);
+        expect(409, full);
+        assertTrue(full.body().contains("full"), full.body());
 
-        assertEquals(409, send("PUT", "/api/matches/" + mid + "/finish",
-                "{\"firstPlayerScore\":2,\"secondPlayerScore\":1}").statusCode(), "not LIVE yet");
-        assertEquals(200, send("PUT", "/api/matches/" + mid + "/start", null).statusCode());
-        assertEquals(400, send("PUT", "/api/matches/" + mid + "/finish",
-                "{\"firstPlayerScore\":1,\"secondPlayerScore\":1}").statusCode(), "draw -> 400");
-        assertEquals(409, send("PUT", "/api/tournaments/" + tid + "/finish", null).statusCode(), "match still LIVE");
+        JsonNode t = json(call("GET", "/api/tournaments/" + tid, null, tokens[0]));
+        assertEquals(4, t.get("participantCount").asInt());
+        assertTrue(t.get("registered").asBoolean());
+        assertTrue(!json(call("GET", "/api/tournaments/" + tid, null, tokens[4])).get("registered").asBoolean());
+        assertEquals(4, json(call("GET", "/api/tournaments/" + tid + "/participants", null, tokens[0])).size());
 
-        var done = send("PUT", "/api/matches/" + mid + "/finish", "{\"firstPlayerScore\":2,\"secondPlayerScore\":1}");
-        assertEquals(200, done.statusCode());
-        assertTrue(done.body().contains("\"winnerId\":1"));
-        assertEquals(409, send("PUT", "/api/matches/" + mid + "/finish",
-                "{\"firstPlayerScore\":2,\"secondPlayerScore\":1}").statusCode());
+        // --- un match ne peut opposer que des inscrits
+        expect(409, call("POST", "/api/matches", "{\"tournamentId\":" + tid + ",\"gameId\":9,\"firstPlayerId\":\"u-alice\",\"secondPlayerId\":\"u-emma\"}", org));
+        expect(400, call("POST", "/api/matches", "{\"tournamentId\":" + tid + ",\"gameId\":9,\"firstPlayerId\":\"u-alice\",\"secondPlayerId\":\"u-alice\"}", org));
+        expect(403, call("POST", "/api/tournaments/" + tid + "/bracket", null, tokens[0]));    // joueur : interdit
 
-        var board = send("GET", "/api/ratings?gameId=7", null);
-        assertTrue(board.body().contains("\"elo\":1016") && board.body().contains("\"elo\":984"), board.body());
-        assertEquals(404, send("GET", "/api/ratings/players/99?gameId=7", null).statusCode());
+        // --- bracket automatique : 4 joueurs -> 2 demi-finales
+        var bracket = call("POST", "/api/tournaments/" + tid + "/bracket", null, org);
+        expect(201, bracket);
+        JsonNode round1 = json(bracket);
+        assertEquals(2, round1.size());
+        assertTrue(round1.get(0).get("firstPlayerName").asText().contains(" "), "les matchs portent des noms de joueurs");
+        expect(409, call("POST", "/api/tournaments/" + tid + "/bracket", null, org));          // déjà généré
+        expect(409, call("DELETE", "/api/tournaments/" + tid + "/register", null, tokens[0])); // a des matchs
 
-        assertEquals(200, send("PUT", "/api/tournaments/" + tid + "/finish", null).statusCode());
-        assertEquals(409, send("PUT", "/api/tournaments/" + tid + "/cancel", null).statusCode());
-        assertEquals(404, send("GET", "/api/tournaments/9999", null).statusCode());
+        for (JsonNode m : round1) {
+            long mid = m.get("id").asLong();
+            expect(200, call("PUT", "/api/matches/" + mid + "/start", null, org));
+            expect(400, call("PUT", "/api/matches/" + mid + "/finish", "{\"firstPlayerScore\":1,\"secondPlayerScore\":1}", org));
+            var done = call("PUT", "/api/matches/" + mid + "/finish", "{\"firstPlayerScore\":2,\"secondPlayerScore\":0}", org);
+            expect(200, done);
+            assertEquals(m.get("firstPlayerId").asText(), json(done).get("winnerId").asText());
+        }
+
+        // --- tour suivant : la finale
+        var next = call("POST", "/api/tournaments/" + tid + "/next-round", null, org);
+        expect(201, next);
+        assertEquals(1, json(next).size());
+        assertEquals(2, json(next).get(0).get("round").asInt());
+        long finalId = json(next).get(0).get("id").asLong();
+        expect(409, call("POST", "/api/tournaments/" + tid + "/next-round", null, org));       // finale pas jouée
+        expect(200, call("PUT", "/api/matches/" + finalId + "/start", null, org));
+        expect(200, call("PUT", "/api/matches/" + finalId + "/finish", "{\"firstPlayerScore\":3,\"secondPlayerScore\":1}", org));
+        var after = call("POST", "/api/tournaments/" + tid + "/next-round", null, org);
+        expect(409, after);
+        assertTrue(after.body().contains("final"), after.body());
+        expect(200, call("PUT", "/api/tournaments/" + tid + "/finish", null, org));
+
+        // --- les 3 matchs terminés ont chacun écrit un événement dans l'outbox (même transaction),
+        //     avec les vrais noms ; l'ELO est calculé plus tard, de façon asynchrone, par rating-service
+        var pending = outbox.findBySentAtIsNullOrderByIdAsc(PageRequest.of(0, 100));
+        assertTrue(pending.size() >= 3, "événements en attente : " + pending.size());
+        var last = pending.get(pending.size() - 1);
+        assertEquals("match.finished", last.getRoutingKey());
+        JsonNode payload = JSON.readTree(last.getPayload());
+        assertEquals(finalId, payload.get("matchId").asLong());
+        assertTrue(payload.get("firstPlayerName").asText().contains(" "), "l'événement porte des noms de joueurs");
+        assertEquals(payload.get("winnerId").asText(), payload.get("firstPlayerId").asText());
+
+        // --- profil et historique ; rating-service est absent des tests : le profil se dégrade (notes vides), sans erreur
+        String champion = payload.get("winnerId").asText();
+        JsonNode profile = json(call("GET", "/api/players/" + champion, null, null));       // visiteur autorisé
+        assertEquals(1, profile.get("tournamentsJoined").asInt());
+        assertEquals(0, profile.get("ratings").size());
+        var history = json(call("GET", "/api/matches?playerId=" + champion, null, tokens[0]));
+        assertEquals(2, history.get("totalElements").asInt());
+        assertTrue(json(call("GET", "/api/players?q=alice", null, tokens[0])).get("totalElements").asInt() >= 1);
+        expect(404, call("GET", "/api/players/inconnu", null, tokens[0]));
+
+        // --- suppression : réservée à l'admin, impossible avec des matchs terminés
+        expect(403, call("DELETE", "/api/tournaments/" + tid, null, org));
+        expect(409, call("DELETE", "/api/tournaments/" + tid, null, admin));
+        var draft = call("POST", "/api/tournaments", "{\"name\":\"Brouillon\",\"gameId\":9}", org);
+        long did = json(draft).get("id").asLong();
+        expect(403, call("DELETE", "/api/tournaments/" + did, null, org));
+        expect(204, call("DELETE", "/api/tournaments/" + did, null, admin));
+        expect(404, call("GET", "/api/tournaments/" + did, null, org));
+
+        // --- pagination et statistiques
+        var page = json(call("GET", "/api/tournaments?size=1&page=0", null, tokens[0]));
+        assertEquals(1, page.get("size").asInt());
+        JsonNode stats = json(call("GET", "/api/stats", null, tokens[0]));
+        assertTrue(stats.get("players").asInt() >= 5);
+    }
+
+    @Test
+    void everyRoleCanEditItsOwnProfileAndNobodyElses() throws Exception {
+        for (String[] u : new String[][]{{"pf-player", "PLAYER"}, {"pf-org", "ORGANIZER"}, {"pf-admin", "ADMIN"}}) {
+            String tk = token(u[0], "Nom Keycloak " + u[0], u[1]);
+            call("GET", "/api/me", null, tk);
+            var r = call("PUT", "/api/me", "{\"displayName\":\"  Nouveau " + u[1] + "  \",\"bio\":\"Je joue la nuit\"}", tk);
+            expect(200, r);
+            assertEquals("Nouveau " + u[1], json(r).get("displayName").asText());      // espaces retirés
+            // le nom choisi n'est pas écrasé par celui de Keycloak à la connexion suivante
+            JsonNode again = json(call("GET", "/api/me", null, tk));
+            assertEquals("Nouveau " + u[1], again.get("displayName").asText());
+            assertEquals("Je joue la nuit", again.get("bio").asText());
+            JsonNode pub = json(call("GET", "/api/players/" + u[0], null, null));      // visible aussi d'un visiteur
+            assertEquals("Nouveau " + u[1], pub.get("displayName").asText());
+            assertEquals("Je joue la nuit", pub.get("bio").asText());
+            expect(400, call("PUT", "/api/me", "{\"displayName\":\"   \"}", tk));   // nom vide refusé
+            expect(400, call("PUT", "/api/me", "{\"displayName\":\"x\"}", tk));     // trop court
+        }
+        expect(401, call("PUT", "/api/me", "{\"displayName\":\"Pirate\"}", null));   // visiteur : interdit
+        // la bio est facultative et s'efface
+        String tk = token("pf-player", "x", "PLAYER");
+        expect(200, call("PUT", "/api/me", "{\"displayName\":\"Sans bio\"}", tk));
+        assertTrue(json(call("GET", "/api/me", null, tk)).get("bio").isNull());
+    }
+
+    private HttpResponse<byte[]> upload(byte[] file, String token) throws Exception {
+        String boundary = "----avatartest";
+        var out = new java.io.ByteArrayOutputStream();
+        out.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"a.png\"\r\n"
+                + "Content-Type: image/png\r\n\r\n").getBytes());
+        out.write(file);
+        out.write(("\r\n--" + boundary + "--\r\n").getBytes());
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/me/avatar"))
+                .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(out.toByteArray()));
+        if (token != null) b.header("Authorization", "Bearer " + token);
+        return http.send(b.build(), HttpResponse.BodyHandlers.ofByteArray());
+    }
+
+    @Test
+    void everyRoleCanChooseUploadAndResetItsAvatar() throws Exception {
+        byte[] png = new byte[2000];
+        png[0] = (byte) 0x89; png[1] = 'P'; png[2] = 'N'; png[3] = 'G'; png[4] = 0x0D; png[5] = 0x0A; png[6] = 0x1A; png[7] = 0x0A;
+        for (String[] u : new String[][]{{"av-player", "PLAYER"}, {"av-org", "ORGANIZER"}, {"av-admin", "ADMIN"}}) {
+            String tk = token(u[0], "Avatar " + u[1], u[1]);
+            // galerie
+            var r = call("PUT", "/api/me/avatar", "{\"preset\":\"av-07\"}", tk);
+            expect(200, r);
+            assertEquals("av-07", json(r).get("avatar").asText());
+            assertEquals("av-07", json(call("GET", "/api/players/avatars", null, null)).get(u[0]).asText());   // public
+            expect(400, call("PUT", "/api/me/avatar", "{\"preset\":\"av-99\"}", tk));
+            expect(400, call("PUT", "/api/me/avatar", "{\"preset\":\"../../etc/passwd\"}", tk));
+            // image téléversée
+            var up = upload(png, tk);
+            assertEquals(200, up.statusCode(), new String(up.body()));
+            assertTrue(JSON.readTree(up.body()).get("avatar").asText().startsWith("custom:"));
+            var img = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/players/" + u[0] + "/avatar")).build(),
+                    HttpResponse.BodyHandlers.ofByteArray());          // visible d'un visiteur
+            assertEquals(200, img.statusCode());
+            assertEquals("image/png", img.headers().firstValue("Content-Type").orElse(""));
+            assertEquals(2000, img.body().length);
+            // réinitialisation
+            expect(200, call("DELETE", "/api/me/avatar", null, tk));
+            assertTrue(!json(call("GET", "/api/players/avatars", null, null)).has(u[0]));
+            expect(404, call("GET", "/api/players/" + u[0] + "/avatar", null, null));
+        }
+        String tk = token("av-player", "x", "PLAYER");
+        assertEquals(400, upload("<svg onload=alert(1)/>".getBytes(), tk).statusCode());     // pas une image raster
+        assertEquals(400, upload(new byte[0], tk).statusCode());
+        byte[] big = new byte[350 * 1024]; big[0] = (byte) 0x89; big[1] = 'P'; big[2] = 'N'; big[3] = 'G';
+        assertEquals(400, upload(big, tk).statusCode());                                       // plus de 300 Ko
+        expect(401, call("PUT", "/api/me/avatar", "{\"preset\":\"av-01\"}", null));            // visiteur : interdit
+        assertEquals(401, upload(png, null).statusCode());
+    }
+
+    @Test
+    void adminCanBlockUnblockAndDeleteAccounts() throws Exception {
+        String admin = token("ad-1", "Admin Un", "ADMIN", "ORGANIZER", "PLAYER");
+        String org = token("ad-org", "Orga Un", "ORGANIZER", "PLAYER");
+        String victim = token("v-1", "Victime Un", "PLAYER");
+        String other = token("v-2", "Victime Deux", "PLAYER");
+        for (String t : new String[]{admin, org, victim, other}) call("GET", "/api/me", null, t);
+
+        // --- réservé à l'admin
+        expect(403, call("GET", "/api/admin/users", null, org));
+        expect(403, call("PUT", "/api/admin/users/v-1/block", null, victim));
+        expect(401, call("GET", "/api/admin/users", null, null));
+        var list = call("GET", "/api/admin/users?q=victime", null, admin);
+        expect(200, list);
+        assertEquals(2, json(list).get("totalElements").asInt());
+        assertEquals("ACTIVE", json(list).get("content").get(0).get("status").asText());
+
+        // --- garde-fous : soi-même, un autre admin, un inconnu
+        expect(409, call("PUT", "/api/admin/users/ad-1/block", null, admin));
+        directory.roles.put("ad-org", java.util.Set.of("ADMIN", "ORGANIZER", "PLAYER"));
+        var protectedAdmin = call("DELETE", "/api/admin/users/ad-org", null, admin);
+        expect(409, protectedAdmin);
+        assertTrue(protectedAdmin.body().contains("Administrator"), protectedAdmin.body());
+        directory.roles.remove("ad-org");
+        expect(404, call("PUT", "/api/admin/users/inconnu/block", null, admin));
+
+        // --- blocage : Keycloak désactivé + sessions coupées + le jeton encore valide est refusé
+        expect(200, call("GET", "/api/tournaments", null, victim));
+        var blocked = call("PUT", "/api/admin/users/v-1/block", null, admin);
+        expect(200, blocked);
+        assertEquals("BLOCKED", json(blocked).get("status").asText());
+        assertTrue(directory.calls.contains("disable v-1") && directory.calls.contains("logout v-1"), directory.calls.toString());
+        var refused = call("GET", "/api/tournaments", null, victim);
+        expect(403, refused);
+        assertTrue(refused.body().contains("blocked"), refused.body());
+        expect(403, call("GET", "/api/me", null, victim));
+        expect(200, call("GET", "/api/tournaments", null, other));                              // les autres ne sont pas touchés
+        expect(200, call("GET", "/api/tournaments", null, null));                               // un visiteur non plus
+        // --- déblocage
+        expect(409, call("PUT", "/api/admin/users/v-2/unblock", null, admin));                  // pas bloqué
+        expect(200, call("PUT", "/api/admin/users/v-1/unblock", null, admin));
+        assertTrue(directory.calls.contains("enable v-1"));
+        expect(200, call("GET", "/api/me", null, victim));
+
+        // --- Keycloak en panne : rien n'est modifié
+        directory.down = true;
+        expect(502, call("PUT", "/api/admin/users/v-1/block", null, admin));
+        directory.down = false;
+        expect(200, call("GET", "/api/me", null, victim));                                      // toujours actif
+
+        // --- suppression refusée tant que le joueur a des matchs à jouer
+        long tid = json(call("POST", "/api/tournaments", "{\"name\":\"Cup Suppr\",\"gameId\":6,\"maxParticipants\":2}", org)).get("id").asLong();
+        call("PUT", "/api/tournaments/" + tid + "/open", null, org);
+        expect(200, call("POST", "/api/tournaments/" + tid + "/register", null, victim));
+        expect(200, call("POST", "/api/tournaments/" + tid + "/register", null, other));
+        expect(201, call("POST", "/api/tournaments/" + tid + "/bracket", null, org));
+        var pending = call("DELETE", "/api/admin/users/v-1", null, admin);
+        expect(409, pending);
+        assertTrue(pending.body().contains("scheduled or live"), pending.body());
+        // on annule le tournoi (matchs annulés) : la suppression devient possible
+        expect(200, call("PUT", "/api/tournaments/" + tid + "/cancel", null, org));
+        long open = json(call("POST", "/api/tournaments", "{\"name\":\"Cup Ouvert\",\"gameId\":6,\"maxParticipants\":8}", org)).get("id").asLong();
+        call("PUT", "/api/tournaments/" + open + "/open", null, org);
+        expect(200, call("POST", "/api/tournaments/" + open + "/register", null, victim));
+
+        var deleted = call("DELETE", "/api/admin/users/v-1", null, admin);
+        expect(200, deleted);
+        assertEquals("DELETED", json(deleted).get("status").asText());
+        assertEquals("Joueur supprimé", json(deleted).get("displayName").asText());
+        assertTrue(json(deleted).get("email").isNull());
+        assertTrue(directory.calls.contains("delete v-1"));
+        // anonymisé, retiré du tournoi ouvert, absent de la liste publique, historique conservé
+        assertEquals(0, json(call("GET", "/api/tournaments/" + open, null, org)).get("participantCount").asInt());
+        assertEquals(0, json(call("GET", "/api/players?q=victime+un", null, null)).get("totalElements").asInt());
+        assertEquals("Joueur supprimé", json(call("GET", "/api/players/v-1", null, null)).get("displayName").asText());
+        assertEquals(1, json(call("GET", "/api/matches?playerId=v-1", null, null)).get("totalElements").asInt());
+        expect(403, call("GET", "/api/me", null, victim));                                       // plus d'accès
+        expect(409, call("DELETE", "/api/admin/users/v-1", null, admin));                        // déjà supprimé
+        // l'événement de renommage part dans l'outbox pour rating-service
+        assertTrue(outbox.findBySentAtIsNullOrderByIdAsc(PageRequest.of(0, 500)).stream()
+                .anyMatch(e -> e.getRoutingKey().equals("player.renamed") && e.getPayload().contains("Joueur supprimé")));
+    }
+
+    @Test
+    void bracketNeedsAPowerOfTwo() throws Exception {
+        String org = token("org-2", "Olga Organizer", "ORGANIZER");
+        long tid = json(call("POST", "/api/tournaments", "{\"name\":\"Odd\",\"gameId\":8}", org)).get("id").asLong();
+        call("PUT", "/api/tournaments/" + tid + "/open", null, org);
+        for (String u : new String[]{"o1", "o2", "o3"}) {
+            String tk = token(u, "Joueur " + u, "PLAYER");
+            expect(200, call("POST", "/api/tournaments/" + tid + "/register", null, tk));
+        }
+        var r = call("POST", "/api/tournaments/" + tid + "/bracket", null, org);
+        expect(409, r);
+        assertTrue(r.body().contains("power of 2"), r.body());
+        // un organisateur peut ajouter / retirer un joueur
+        String tk4 = token("o4", "Joueur o4", "PLAYER");
+        call("GET", "/api/me", null, tk4);
+        expect(200, call("POST", "/api/tournaments/" + tid + "/participants/o4", null, org));
+        expect(201, call("POST", "/api/tournaments/" + tid + "/bracket", null, org));
     }
 }

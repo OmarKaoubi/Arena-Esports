@@ -1,0 +1,68 @@
+# Les microservices et le frontend en conteneurs.
+# À utiliser AVEC docker-compose.yml (rabbitmq, keycloak) mais SANS son service mysql : la base reste le MySQL local (3307).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.apps.yml up -d --build \
+#       rabbitmq keycloak eureka-server match-tournament-service rating-service api-gateway frontend
+#
+# Réseau : tous les conteneurs partagent le réseau « matchtournoi_default ». Un autre microservice (autre compose)
+# le rejoint avec  networks: { default: { name: matchtournoi_default, external: true } }  puis appelle
+#   http://match-tournament-service:8081   http://rating-service:8082   http://api-gateway:8090   http://eureka-server:8761
+# Depuis l'hôte / une autre machine : http://localhost:8090 (gateway) et http://localhost:8081 (service).
+x-eureka: &eureka
+  EUREKA_URL: http://eureka-server:8761/eureka/
+  EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+# Les jetons sont émis pour http://localhost:8180 (navigateur) : l'émetteur reste celui-là, mais les clés publiques
+# sont lues sur le réseau Docker (keycloak:8080), où « localhost » n'est pas Keycloak.
+x-jwt: &jwt
+  KEYCLOAK_ISSUER: http://localhost:8180/realms/esport
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/esport/protocol/openid-connect/certs
+
+services:
+  eureka-server:
+    build: ./eureka-server
+    ports: ["8761:8761"]
+
+  match-tournament-service:
+    build: ./match-tournament-service
+    depends_on: [eureka-server, rabbitmq]
+    ports: ["8081:8081"]
+    environment:
+      <<: [*eureka, *jwt]
+      DB_URL: jdbc:mysql://host.docker.internal:3307/esport_match_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: ${APP_DB_USERNAME:-root}
+      DB_PASSWORD: ${APP_DB_PASSWORD:-}
+      RABBIT_HOST: rabbitmq
+      RABBIT_USERNAME: ${RABBIT_USERNAME:-guest}
+      RABBIT_PASSWORD: ${RABBIT_PASSWORD:-guest}
+      KEYCLOAK_URL: http://keycloak:8080
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    restart: unless-stopped
+
+  rating-service:
+    build: ./rating-service
+    depends_on: [eureka-server, rabbitmq]
+    ports: ["8082:8082"]
+    environment:
+      <<: [*eureka, *jwt]
+      DB_URL: jdbc:mysql://host.docker.internal:3307/esport_rating_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: ${APP_DB_USERNAME:-root}
+      DB_PASSWORD: ${APP_DB_PASSWORD:-}
+      RABBIT_HOST: rabbitmq
+      RABBIT_USERNAME: ${RABBIT_USERNAME:-guest}
+      RABBIT_PASSWORD: ${RABBIT_PASSWORD:-guest}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    restart: unless-stopped
+
+  api-gateway:
+    build: ./api-gateway
+    depends_on: [eureka-server]
+    ports: ["8090:8090"]
+    environment:
+      <<: [*eureka, *jwt]
+      CORS_ORIGINS: http://localhost:4200,http://localhost:4300     # NexusPlay, Arena Live (Stream)
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports: ["4200:80"]
+    restart: unless-stopped

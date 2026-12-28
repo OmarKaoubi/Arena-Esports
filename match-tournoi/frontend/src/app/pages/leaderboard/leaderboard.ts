@@ -1,12 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth.service';
 import { ApiService } from '../../core/api.service';
 import { Rating } from '../../core/models';
 import { Player } from '../../shared/player';
 
 @Component({
   selector: 'app-leaderboard',
-  imports: [FormsModule, Player],
+  imports: [FormsModule, RouterLink, Player],
   template: `
     <div class="page">
       <div class="page-head">
@@ -19,8 +21,8 @@ import { Player } from '../../shared/player';
           @for (p of podium(); track p.r.playerId) {
             <div class="pod" [class]="'p' + p.rank">
               <span class="medal">{{ ['🥇','🥈','🥉'][p.rank - 1] }}</span>
-              <app-player [id]="p.r.playerId" [size]="p.rank === 1 ? 84 : 64" [label]="false" />
-              <b class="name">Joueur #{{ p.r.playerId }}</b>
+              <app-player [id]="p.r.playerId" [name]="p.r.playerName" [size]="p.rank === 1 ? 84 : 64" [label]="false" />
+              <a class="name" [routerLink]="['/players', p.r.playerId]">{{ p.r.playerName }}</a>
               <span class="elo">{{ p.r.elo }}</span>
               <span class="muted small">{{ p.r.wins }}V · {{ p.r.losses }}D</span>
               <div class="base"></div>
@@ -33,9 +35,9 @@ import { Player } from '../../shared/player';
             <thead><tr><th>#</th><th>Joueur</th><th>ELO</th><th style="width:28%"></th><th>V</th><th>D</th><th>Win rate</th><th>Matchs</th></tr></thead>
             <tbody>
               @for (r of ratings(); track r.playerId; let i = $index) {
-                <tr>
+                <tr [class.me]="r.playerId === auth.playerId()">
                   <td><span class="rk" [class]="'r' + (i + 1)">{{ i + 1 }}</span></td>
-                  <td><app-player [id]="r.playerId" [size]="30" /></td>
+                  <td><app-player [id]="r.playerId" [name]="r.playerName" [size]="30" [link]="true" /></td>
                   <td class="elo-c">{{ r.elo }}</td>
                   <td><div class="bar"><i [style.width.%]="(r.elo / max()) * 100"></i></div></td>
                   <td style="color:var(--green);font-weight:700">{{ r.wins }}</td>
@@ -62,11 +64,13 @@ import { Player } from '../../shared/player';
     .medal { font-size: 30px; } .name { font: 700 18px var(--font-display); } .elo { font: 700 32px var(--font-display); color: var(--cyan); line-height: 1; }
     .rk { width: 28px; height: 28px; border-radius: 9px; display: inline-grid; place-items: center; font: 700 14px var(--font-display); background: var(--surface-2); }
     .r1 { background: linear-gradient(135deg, #ffd54a, #ff9f1a); color: #3a2600; } .r2 { background: linear-gradient(135deg, #e6ebf5, #aab4c8); color: #26303f; } .r3 { background: linear-gradient(135deg, #e8a36e, #b9692f); color: #2e1706; }
+    tr.me { background: rgba(34,211,238,.08); }
     .elo-c { font: 700 22px var(--font-display); color: var(--cyan); }
   `],
 })
 export class Leaderboard {
   private readonly api = inject(ApiService);
+  readonly auth = inject(AuthService);
   readonly gameId = signal(1);
   readonly ratings = signal<Rating[]>([]);
   readonly loading = signal(true);

@@ -1,6 +1,43 @@
 export type TournamentStatus = 'DRAFT' | 'OPEN' | 'IN_PROGRESS' | 'FINISHED' | 'CANCELLED';
 export type MatchStatus = 'SCHEDULED' | 'LIVE' | 'FINISHED' | 'CANCELLED';
 
+export interface Player {
+  id: string;
+  username: string;
+  displayName: string;
+}
+
+export interface Me extends Player {
+  bio: string | null;
+  roles: string[];
+}
+
+export type UserStatus = 'ACTIVE' | 'BLOCKED' | 'DELETED';
+
+export interface AdminUser {
+  id: string;
+  username: string;
+  displayName: string;
+  email: string | null;
+  status: UserStatus;
+  createdAt: string;
+}
+
+export interface ProfileForm {
+  displayName: string;
+  bio: string;
+}
+
+export interface PlayerProfile {
+  id: string;
+  username: string;
+  displayName: string;
+  bio: string | null;
+  memberSince: string;
+  tournamentsJoined: number;
+  ratings: Rating[];
+}
+
 export interface Tournament {
   id: number;
   name: string;
@@ -9,24 +46,29 @@ export interface Tournament {
   endDate: string | null;
   maxParticipants: number | null;
   status: TournamentStatus;
+  participantCount: number;
+  registered: boolean;
 }
 
 export interface Match {
   id: number;
   tournamentId: number | null;
   gameId: number;
-  firstPlayerId: number;
-  secondPlayerId: number;
+  firstPlayerId: string;
+  firstPlayerName: string;
+  secondPlayerId: string;
+  secondPlayerName: string;
   firstPlayerScore: number | null;
   secondPlayerScore: number | null;
-  winnerId: number | null;
+  winnerId: string | null;
   round: number | null;
   scheduledAt: string | null;
   status: MatchStatus;
 }
 
 export interface Rating {
-  playerId: number;
+  playerId: string;
+  playerName: string;
   gameId: number;
   elo: number;
   matchesPlayed: number;
@@ -61,8 +103,35 @@ export interface TournamentForm {
 export interface MatchForm {
   tournamentId: number | null;
   gameId: number;
-  firstPlayerId: number;
-  secondPlayerId: number;
+  firstPlayerId: string;
+  secondPlayerId: string;
   round: number | null;
   scheduledAt?: string | null;
+}
+
+export interface AppNotification {
+  id: number;
+  type: 'TOURNAMENT_STARTS_TOMORROW' | 'TOURNAMENT_STARTS_SOON' | 'STREAM_STARTED';
+  tournamentId: number | null;
+  /** Direct concerné (STREAM_STARTED). */
+  streamId: string | null;
+  title: string;
+  message: string;
+  createdAt: string;
+  read: boolean;
+}
+
+/** Direct du microservice Stream. streamerId = identifiant du joueur (même compte Keycloak). */
+export interface LiveStream {
+  id: string;
+  streamerId: string;
+  streamerName: string;
+  title: string;
+  gameName: string;
+  viewerCount: number;
+}
+
+export interface NotificationPage {
+  unread: number;
+  items: AppNotification[];
 }

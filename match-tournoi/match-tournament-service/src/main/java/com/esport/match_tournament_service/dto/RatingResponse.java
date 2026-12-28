@@ -1,17 +1,13 @@
 package com.esport.match_tournament_service.dto;
 
-import com.esport.match_tournament_service.entity.PlayerRating;
-
+/** Note ELO telle que renvoyée par rating-service (ce service ne possède plus ces données). */
 public record RatingResponse(
-        Long playerId,
+        String playerId,
+        String playerName,
         Long gameId,
         Integer elo,
         Integer matchesPlayed,
         Integer wins,
         Integer losses
 ) {
-    public static RatingResponse from(PlayerRating r) {
-        return new RatingResponse(r.getPlayerId(), r.getGameId(), r.getElo(),
-                r.getMatchesPlayed(), r.getWins(), r.getLosses());
-    }
 }

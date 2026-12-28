@@ -19,6 +19,12 @@ public class Tournament {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Verrouillage optimiste : sérialise les inscriptions concurrentes (portable MySQL / MariaDB). */
+    @Version
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(nullable = false, columnDefinition = "bigint not null default 0")
+    private Long version;
+
     @Column(nullable = false)
     private String name;
 

@@ -37,9 +37,21 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, message);
     }
 
+    @ExceptionHandler(com.esport.match_tournament_service.identity.IdentityProviderException.class)
+    public ResponseEntity<Map<String, Object>> handleIdentityProvider(
+            com.esport.match_tournament_service.identity.IdentityProviderException ex) {
+        log.error("Identity provider error", ex);
+        return build(HttpStatus.BAD_GATEWAY, "The account service (Keycloak) is unavailable, nothing was changed");
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleBadRequest(IllegalArgumentException ex) {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleTooLarge(Exception ex) {
+        return build(HttpStatus.BAD_REQUEST, "The image is too large (300 KB maximum)");
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class,

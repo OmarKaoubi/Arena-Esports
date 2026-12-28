@@ -1,0 +1,4 @@
+*
+!nginx.conf
+!dist/nexusplay/browser
+!dist/nexusplay/browser/**

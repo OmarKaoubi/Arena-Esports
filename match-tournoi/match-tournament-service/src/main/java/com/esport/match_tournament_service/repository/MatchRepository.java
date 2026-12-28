@@ -12,21 +12,24 @@ import java.util.List;
 
 public interface MatchRepository extends JpaRepository<Match, Long> {
 
-    List<Match> findByTournamentId(Long tournamentId);
+    List<Match> findByTournamentIdOrderByIdAsc(Long tournamentId);
 
-    List<Match> findByFirstPlayerIdOrSecondPlayerId(Long firstPlayerId, Long secondPlayerId);
+    boolean existsByTournamentId(Long tournamentId);
 
     boolean existsByTournamentIdAndStatusIn(Long tournamentId, Collection<MatchStatus> statuses);
 
     long countByStatus(MatchStatus status);
 
+    @Query("select count(m) > 0 from Match m where m.tournament.id = :tournamentId "
+            + "and (m.firstPlayerId = :playerId or m.secondPlayerId = :playerId)")
+    boolean playerHasMatchInTournament(Long tournamentId, String playerId);
+
+    @Query("select count(m) > 0 from Match m where (m.firstPlayerId = :playerId or m.secondPlayerId = :playerId) "
+            + "and m.status in (com.esport.match_tournament_service.enums.MatchStatus.SCHEDULED, com.esport.match_tournament_service.enums.MatchStatus.LIVE)")
+    boolean playerHasUnfinishedMatch(String playerId);
+
     @Query("select m from Match m where (:tournamentId is null or m.tournament.id = :tournamentId) "
-            + "and (:status is null or m.status = :status)")
-    Page<Match> search(Long tournamentId, MatchStatus status, Pageable pageable);
-
-    @Query("select m.firstPlayerId from Match m where m.tournament.id = :tournamentId")
-    List<Long> findFirstPlayerIds(Long tournamentId);
-
-    @Query("select m.secondPlayerId from Match m where m.tournament.id = :tournamentId")
-    List<Long> findSecondPlayerIds(Long tournamentId);
+            + "and (:status is null or m.status = :status) "
+            + "and (:playerId is null or m.firstPlayerId = :playerId or m.secondPlayerId = :playerId)")
+    Page<Match> search(Long tournamentId, MatchStatus status, String playerId, Pageable pageable);
 }

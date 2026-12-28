@@ -12,10 +12,12 @@ public record TournamentResponse(
         LocalDateTime startDate,
         LocalDateTime endDate,
         Integer maxParticipants,
-        TournamentStatus status
+        TournamentStatus status,
+        long participantCount,
+        boolean registered
 ) {
-    public static TournamentResponse from(Tournament t) {
+    public static TournamentResponse from(Tournament t, long participantCount, boolean registered) {
         return new TournamentResponse(t.getId(), t.getName(), t.getGameId(), t.getStartDate(),
-                t.getEndDate(), t.getMaxParticipants(), t.getStatus());
+                t.getEndDate(), t.getMaxParticipants(), t.getStatus(), participantCount, registered);
     }
 }

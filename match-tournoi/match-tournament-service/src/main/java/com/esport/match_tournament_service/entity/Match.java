@@ -26,17 +26,18 @@ public class Match {
     @Column(nullable = false)
     private Long gameId;
 
-    @Column(nullable = false)
-    private Long firstPlayerId;
+    @Column(nullable = false, length = 64)
+    private String firstPlayerId;
 
-    @Column(nullable = false)
-    private Long secondPlayerId;
+    @Column(nullable = false, length = 64)
+    private String secondPlayerId;
 
     private Integer firstPlayerScore;
 
     private Integer secondPlayerScore;
 
-    private Long winnerId;
+    @Column(length = 64)
+    private String winnerId;
 
     private Integer round;
 

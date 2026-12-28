@@ -25,7 +25,15 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .authorizeExchange(ex -> ex
                         .pathMatchers(HttpMethod.OPTIONS).permitAll()
-                        .pathMatchers("/actuator/health/**", "/actuator/info").permitAll()
+                        // API internes (ex. MediaMTX -> Stream) : jamais accessibles par la gateway, même avec un jeton
+                        .pathMatchers("/internal/**", "/*/internal/**").denyAll()
+                        .pathMatchers("/actuator/health/**", "/actuator/info", "/fallback/**").permitAll()
+                        // VISITEUR (non connecté) : consultation seule des données publiques
+                        .pathMatchers(HttpMethod.GET, "/api/tournaments/**", "/api/matches/**", "/api/ratings/**",
+                                "/api/stats/**", "/api/players/**").permitAll()
+                        // Stream : chaque règle fine (propriétaire, rôle) est vérifiée par le service ; le chat vérifie le jeton à la connexion STOMP
+                        .pathMatchers(HttpMethod.GET, "/api/streams/my-streams", "/api/streams/*/broadcast").authenticated()
+                        .pathMatchers(HttpMethod.GET, "/api/streams/**", "/api/replays/*/video", "/ws").permitAll()
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
                 .build();

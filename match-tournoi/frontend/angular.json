@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "esport-arena": {
+    "nexusplay": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -61,10 +61,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "esport-arena:build:production"
+              "buildTarget": "nexusplay:build:production"
             },
             "development": {
-              "buildTarget": "esport-arena:build:development"
+              "buildTarget": "nexusplay:build:development"
             }
           },
           "defaultConfiguration": "development"
@@ -96,6 +96,6 @@
     }
   },
   "cli": {
-    "analytics": "4afae432-e072-40e6-976c-1bac4cd14a4b"
+    "analytics": "23925225-5aee-46d9-9b46-3cd89e0ba072"
   }
 }
