@@ -1,0 +1,53 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/coaching/bookings/me"
+  method: GET
+  headers:
+    - key: Accept
+      value: "*/*"
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: "*/*"
+  body:
+    type: text
+    content: |-
+      [
+        {
+          "id": 9852,
+          "offerId": 9040,
+          "offerTitle": "string",
+          "slotId": 3528,
+          "coachId": "string",
+          "playerId": "string",
+          "startAt": "2025-07-21T09:43:50.551Z",
+          "endAt": "2023-11-25T08:32:07.144Z",
+          "price": 6324.057139184974,
+          "status": "CONFIRMED",
+          "paymentStatus": "FAILED",
+          "cancelReason": "string",
+          "cancelledBy": "string",
+          "createdAt": "1957-04-12T15:46:52.837Z"
+        },
+        {
+          "id": 2801,
+          "offerId": 9013,
+          "offerTitle": "string",
+          "slotId": 6599,
+          "coachId": "string",
+          "playerId": "string",
+          "startAt": "1951-02-13T16:56:41.593Z",
+          "endAt": "2024-01-29T06:42:57.129Z",
+          "price": 4359.844846008477,
+          "status": "COMPLETED",
+          "paymentStatus": "UNPAID",
+          "cancelReason": "string",
+          "cancelledBy": "string",
+          "createdAt": "2008-11-03T03:56:52.857Z"
+        }
+      ]
+order: 1000

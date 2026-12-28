@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/api/coaching/bookings/:id/complete"
+method: PATCH
+headers:
+  Accept: "*/*"
+pathVariables:
+  id: "8777"
+settings: {}
+examples: ./.resources/complete.resources/examples
+order: 1000

@@ -1,0 +1,8 @@
+$kind: http-request
+url: "{{baseUrl}}/api/coaching/bookings/me"
+method: GET
+headers:
+  Accept: "*/*"
+settings: {}
+examples: ./.resources/my Bookings.resources/examples
+order: 1000

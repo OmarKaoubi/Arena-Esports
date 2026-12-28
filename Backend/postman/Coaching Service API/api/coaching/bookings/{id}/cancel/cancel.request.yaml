@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/api/coaching/bookings/:id/cancel"
+method: PATCH
+headers:
+  Content-Type: application/json
+  Accept: "*/*"
+pathVariables:
+  id: "8777"
+body:
+  type: json
+  content: |-
+    {
+      "reason": "string"
+    }
+settings: {}
+examples: ./.resources/cancel.resources/examples
+order: 1000

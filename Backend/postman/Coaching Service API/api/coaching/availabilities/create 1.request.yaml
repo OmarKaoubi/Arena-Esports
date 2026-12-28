@@ -1,0 +1,16 @@
+$kind: http-request
+url: "{{baseUrl}}/api/coaching/availabilities"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: "*/*"
+body:
+  type: json
+  content: |-
+    {
+      "endAt": "2025-07-06T11:34:55.875Z",
+      "startAt": "1950-10-22T03:28:53.158Z"
+    }
+settings: {}
+examples: ./.resources/create 1.resources/examples
+order: 2000

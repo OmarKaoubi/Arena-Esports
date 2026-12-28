@@ -1,0 +1,32 @@
+server:
+  port: 8084
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:coaching_db
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    open-in-view: false
+  cloud:
+    openfeign:
+      circuitbreaker:
+        enabled: true          # active les fallbacks (plan B) des clients Feign
+      client:
+        config:
+          default:
+            connect-timeout: 3000   # 3 s maximum pour se connecter (service arrêté → échec rapide)
+            # ⬇️ MODIFIÉ : 5 s → 10 s. Dans Docker, le PREMIER appel vers un service qui vient
+            #    de démarrer peut prendre plusieurs secondes (initialisation, 1re requête SQL...)
+            read-timeout: 10000     # 10 s maximum pour recevoir la réponse
+    circuitbreaker:
+      resilience4j:
+        disable-time-limiter: true  # IMPORTANT : sinon le token JWT est perdu (voir explication)
+
+# Stripe : la clé vient d'une VARIABLE D'ENVIRONNEMENT, jamais écrite ici
+stripe:
+  secret-key: ${STRIPE_SECRET_KEY:}
+  currency: eur
