@@ -1,0 +1,112 @@
+### 1. Créer le match 1 (tournoi 1) -> 201 SCHEDULED
+POST http://localhost:8090/match-tournament-service/api/matches
+Content-Type: application/json
+
+{
+  "tournamentId": 1,
+  "gameId": 1,
+  "firstPlayerId": 101,
+  "secondPlayerId": 102,
+  "round": 1,
+  "scheduledAt": "2026-12-20T18:30:00"
+}
+
+### 2. Lancer le match 1 -> 200 LIVE
+PUT http://localhost:8090/match-tournament-service/api/matches/1/start
+
+### 3. Terminer le match 1 (2 à 1) -> 200 FINISHED, winnerId 101
+PUT http://localhost:8090/match-tournament-service/api/matches/1/finish
+Content-Type: application/json
+
+{
+  "firstPlayerScore": 2,
+  "secondPlayerScore": 1
+}
+
+### 4. Terminer une deuxième fois -> 409
+PUT http://localhost:8090/match-tournament-service/api/matches/1/finish
+Content-Type: application/json
+
+{
+  "firstPlayerScore": 2,
+  "secondPlayerScore": 1
+}
+
+### 5. Même joueur des deux côtés -> 400
+POST http://localhost:8090/match-tournament-service/api/matches
+Content-Type: application/json
+
+{
+  "gameId": 1,
+  "firstPlayerId": 101,
+  "secondPlayerId": 101
+}
+
+### 6. Match nul -> 400 (à lancer sur un match LIVE, par exemple le match 2 après l'avoir lancé)
+PUT http://localhost:8090/match-tournament-service/api/matches/2/finish
+Content-Type: application/json
+
+{
+  "firstPlayerScore": 1,
+  "secondPlayerScore": 1
+}
+
+### 7. Créer le match 2 : 101 contre 102 -> 201
+POST http://localhost:8090/match-tournament-service/api/matches
+Content-Type: application/json
+
+{
+  "tournamentId": 1,
+  "gameId": 1,
+  "firstPlayerId": 101,
+  "secondPlayerId": 102,
+  "round": 2
+}
+
+### 8. Lancer le match 2 -> 200 LIVE
+PUT http://localhost:8090/match-tournament-service/api/matches/2/start
+
+### 9. Terminer le match 2 (3 à 0) -> 200 FINISHED, l'ELO est mis à jour
+PUT http://localhost:8090/match-tournament-service/api/matches/2/finish
+Content-Type: application/json
+
+{
+  "firstPlayerScore": 3,
+  "secondPlayerScore": 0
+}
+
+### 10. Classement du jeu 1 -> 101 à 1016, 102 à 984
+GET http://localhost:8090/match-tournament-service/api/ratings?gameId=1
+
+### 11. Note du joueur 101
+GET http://localhost:8090/match-tournament-service/api/ratings/players/101?gameId=1
+
+### 12. Liste des matchs du tournoi 1
+GET http://localhost:8090/match-tournament-service/api/matches?tournamentId=1
+### 13. Créer un match pour tester RabbitMQ -> 201 (l'id est mémorisé automatiquement)
+POST http://localhost:8090/match-tournament-service/api/matches
+Content-Type: application/json
+
+{
+  "tournamentId": 1,
+  "gameId": 1,
+  "firstPlayerId": 101,
+  "secondPlayerId": 102,
+  "round": 3
+}
+
+> {%
+    client.global.set("matchId", response.body.id);
+%}
+
+### 14. Lancer ce match -> 200 LIVE
+PUT http://localhost:8090/match-tournament-service/api/matches/{{matchId}}/start
+
+### 15. Terminer ce match (2 à 1) -> 200 FINISHED + message RabbitMQ
+PUT http://localhost:8090/match-tournament-service/api/matches/{{matchId}}/finish
+Content-Type: application/json
+
+{
+  "firstPlayerScore": 2,
+  "secondPlayerScore": 1
+}
