@@ -1,7 +1,8 @@
 # =========================================================
-# 🎮 ESPORT PLATFORM — version "coaching-service"
-# Lancer : docker compose up -d --build
-# (les services d'Arij et de Yasmine seront ajoutés plus tard)
+# 🎮 ESPORT PLATFORM — toute la plateforme
+# Lancer  : docker compose up -d --build
+# Arrêter : docker compose down        (ajouter -v pour effacer les données)
+# Secrets : copier .env.example en .env et y mettre STRIPE_SECRET_KEY (jamais poussé sur Git)
 # =========================================================
 name: esport-platform
 
@@ -12,9 +13,34 @@ services:
   # ---------------------------------------------------------
   rabbitmq:
     image: rabbitmq:3.13-management
+    hostname: rabbitmq                  # nom fixe : RabbitMQ retrouve ses données dans le volume
     ports:
-      - "5672:5672"      # AMQP (les services)
-      - "15672:15672"    # interface web (guest / guest)
+      - "5672:5672"                     # AMQP (les services)
+      - "15672:15672"                   # interface web (guest / guest)
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq # files et messages gardés entre deux démarrages
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [esport-net]
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes" # même config que esport-mysql (root sans mot de passe)
+      MYSQL_DATABASE: recruitment_db    # base de Yasmine créée au premier démarrage
+    ports:
+      - "3310:3306"                     # même port que l'ancien conteneur esport-mysql
+    volumes:
+      - mysql-data:/var/lib/mysql       # les données survivent à "docker compose down"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [esport-net]
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.0
@@ -22,10 +48,19 @@ services:
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HEALTH_ENABLED: "true"         # active /health/ready (port interne 9000)
     volumes:
-      - ./keycloak:/opt/keycloak/data/import     # importe realm-esport.json au démarrage
+      - ./keycloak:/opt/keycloak/data/import   # importe realm-esport.json au démarrage
     ports:
       - "8180:8080"
+    healthcheck:
+      # l'image Keycloak n'a pas curl : on interroge /health/ready avec bash
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && cat <&3 | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks: [esport-net]
 
   # ---------------------------------------------------------
   # 🔧 SPRING CLOUD
@@ -33,45 +68,133 @@ services:
   config-server:
     build: ./config-server
     environment:
-      # dans le conteneur, le config-repo est monté dans /config-repo
       SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS: file:/config-repo
     volumes:
       - ./config-repo:/config-repo
     ports:
       - "8888:8888"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8888/application/default > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+    networks: [esport-net]
 
   discovery-service:
     build: ./discovery-service
     ports:
       - "8761:8761"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8761/ > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+    networks: [esport-net]
 
   gateway-service:
     build: ./gateway-service
     environment:
       SPRING_PROFILES_ACTIVE: docker
       CONFIG_SERVER_URL: http://config-server:8888
+      TZ: Africa/Tunis
     ports:
       - "8090:8090"
     depends_on:
-      - config-server
-      - discovery-service
-      - keycloak
-    restart: on-failure     # redémarre tant que le Config Server n'est pas prêt
+      config-server:     { condition: service_healthy }
+      discovery-service: { condition: service_healthy }
+      keycloak:          { condition: service_healthy }
+    restart: on-failure
+    networks: [esport-net]
 
   # ---------------------------------------------------------
-  # 🎮 MICROSERVICE — Yosr : coaching
+  # 🎮 Yosr — coaching (H2 en mémoire)
   # ---------------------------------------------------------
   coaching-service:
     build: ./coaching-service
     environment:
       SPRING_PROFILES_ACTIVE: docker,stub
       CONFIG_SERVER_URL: http://config-server:8888
-      TZ: Africa/Tunis        # ⬇️ NOUVEAU : même fuseau horaire que ton PC
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}   # lu dans le fichier .env (jamais sur Git)
+      TZ: Africa/Tunis
     ports:
       - "8084:8084"
     depends_on:
-      - config-server
-      - discovery-service
-      - rabbitmq
-      - keycloak
+      config-server:     { condition: service_healthy }
+      discovery-service: { condition: service_healthy }
+      rabbitmq:          { condition: service_healthy }
+      keycloak:          { condition: service_healthy }
     restart: on-failure
+    networks: [esport-net]
+
+  # ---------------------------------------------------------
+  # 💰 Arij — wallet (H2 en mémoire)
+  # ---------------------------------------------------------
+  wallet-service:
+    build: ./wallet-service
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      INSTANCE_HOSTNAME: wallet-service
+      TZ: Africa/Tunis
+    ports:
+      - "8082:8082"
+    depends_on:
+      discovery-service: { condition: service_healthy }
+      rabbitmq:          { condition: service_healthy }
+    restart: on-failure
+    networks: [esport-net]
+
+  # ---------------------------------------------------------
+  # 🛒 Arij — store + inventaire (H2 en mémoire)
+  # ---------------------------------------------------------
+  store-inventory-service:
+    build: ./store-inventory-service
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      EUREKA_URL: http://discovery-service:8761/eureka/
+      INSTANCE_HOSTNAME: store-inventory-service
+      TZ: Africa/Tunis
+    ports:
+      - "8085:8085"
+    depends_on:
+      discovery-service: { condition: service_healthy }
+      rabbitmq:          { condition: service_healthy }
+    restart: on-failure
+    networks: [esport-net]
+
+  # ---------------------------------------------------------
+  # 🏆 Yasmine — recrutement (MySQL)
+  # Ses propriétés "localhost" sont remplacées par des variables d'environnement
+  # (Spring Boot : spring.datasource.url → SPRING_DATASOURCE_URL, etc.)
+  # ---------------------------------------------------------
+  recruitment-service:
+    build: ./recruitment-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/recruitment_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_RABBITMQ_HOST: rabbitmq
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-service:8761/eureka/
+      TZ: Africa/Tunis
+    ports:
+      - "8083:8083"
+    depends_on:
+      mysql:             { condition: service_healthy }
+      discovery-service: { condition: service_healthy }
+      rabbitmq:          { condition: service_healthy }
+    restart: on-failure
+    networks: [esport-net]
+
+# ---------------------------------------------------------
+# 🌐 Réseau commun : les conteneurs se joignent par leur NOM (rabbitmq, mysql, keycloak...)
+# ---------------------------------------------------------
+networks:
+  esport-net:
+    driver: bridge
+
+# ---------------------------------------------------------
+# 💾 Volumes nommés : les données survivent à "docker compose down"
+# ---------------------------------------------------------
+volumes:
+  mysql-data:
+  rabbitmq-data:
