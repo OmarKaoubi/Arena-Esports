@@ -18,13 +18,15 @@ spring:
       client:
         config:
           default:
-            connect-timeout: 3000   # 3 s maximum pour se connecter
-            read-timeout: 5000      # 5 s maximum pour recevoir la réponse
+            connect-timeout: 3000   # 3 s maximum pour se connecter (service arrêté → échec rapide)
+            # ⬇️ MODIFIÉ : 5 s → 10 s. Dans Docker, le PREMIER appel vers un service qui vient
+            #    de démarrer peut prendre plusieurs secondes (initialisation, 1re requête SQL...)
+            read-timeout: 10000     # 10 s maximum pour recevoir la réponse
     circuitbreaker:
       resilience4j:
         disable-time-limiter: true  # IMPORTANT : sinon le token JWT est perdu (voir explication)
 
-# ⬇️ NOUVEAU (Stripe) : la clé vient d'une VARIABLE D'ENVIRONNEMENT, jamais écrite ici
+# Stripe : la clé vient d'une VARIABLE D'ENVIRONNEMENT, jamais écrite ici
 stripe:
   secret-key: ${STRIPE_SECRET_KEY:}
   currency: eur
