@@ -1,0 +1,6 @@
+com\gaming\stream\controller\StreamControllerSecurityTest.class
+com\gaming\stream\messaging\OutboxRelayTest.class
+com\gaming\stream\service\PlatformUrlServiceTest.class
+com\gaming\stream\websocket\StompAuthInterceptorTest.class
+com\gaming\stream\repository\StreamRepositoryTest.class
+com\gaming\stream\service\StreamServiceTest.class

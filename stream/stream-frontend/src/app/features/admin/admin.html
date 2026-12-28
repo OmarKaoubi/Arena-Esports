@@ -1,0 +1,62 @@
+<h1>Admin</h1>
+@if (summary(); as s) {
+  <dl class="stats">
+    <div><dt>Streams</dt><dd>{{ s.streams }}</dd></div>
+    <div><dt>Live now</dt><dd>{{ s.live }}</dd></div>
+    <div><dt>Viewers now</dt><dd>{{ s.viewers }}</dd></div>
+    <div><dt>Removed</dt><dd>{{ s.removed }}</dd></div>
+  </dl>
+} @else if (!stats.error()) {
+  <div class="skeleton stats-skeleton" aria-label="Loading"></div>
+}
+
+<form class="filters" (submit)="$event.preventDefault(); set({ q: search.value.trim() || null })">
+  <label class="inline">Search <input #search type="search" [value]="q() ?? ''" placeholder="Title or streamer" /></label>
+  <label class="inline">Status
+    <select [value]="status() ?? ''" (change)="set({ status: $any($event.target).value || null })">
+      <option value="">All</option><option value="LIVE">Live</option><option value="CREATED">Not started</option><option value="ENDED">Ended</option>
+    </select>
+  </label>
+  <button type="submit" class="btn">Search</button>
+</form>
+
+@if (results.error()) {
+  <app-load-error [message]="errorText()" (retry)="results.reload()" />
+} @else if (results.hasValue()) {
+  @let data = results.value();
+  @if (data.items.length) {
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Stream</th><th>Status</th><th>Viewers</th><th>Started</th><th>Duration</th><th>Actions</th></tr></thead>
+        <tbody>
+          @for (s of data.items; track s.id) {
+            <tr>
+              <td data-label="Stream"><a [routerLink]="['/streams', s.id]"><b>{{ s.title }}</b></a><br /><span class="muted">{{ s.streamerName }}, {{ s.gameName }}</span></td>
+              <td data-label="Status"><app-status [status]="s.status" /></td>
+              <td data-label="Viewers">{{ s.viewerCount }}</td>
+              <td data-label="Started">{{ (s.startedAt | date: 'd MMM, HH:mm') ?? '—' }}</td>
+              <td data-label="Duration">{{ s.durationSeconds | duration }}</td>
+              <td data-label="Actions">
+                <div class="actions">
+                  <a class="btn btn-small" [routerLink]="['/admin/streams', s.id]"><app-icon name="shield" />Chat</a>
+                  <button type="button" class="btn btn-small btn-danger" (click)="remove(s)"><app-icon name="trash" />Delete</button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <app-empty heading="No streams match" text="Change the search or the status filter." />
+  }
+  @if (data.totalPages > 1) {
+    <nav class="pager" aria-label="Pages">
+      <button type="button" class="btn" [disabled]="data.page === 0" (click)="set({ page: data.page - 1 })">Previous</button>
+      <span>Page {{ data.page + 1 }} of {{ data.totalPages }}</span>
+      <button type="button" class="btn" [disabled]="data.page + 1 >= data.totalPages" (click)="set({ page: data.page + 1 })">Next</button>
+    </nav>
+  }
+} @else {
+  <div class="skeleton player-skeleton" aria-label="Loading"></div>
+}

@@ -1,0 +1,81 @@
+<h1 class="sr-only">Discover streams</h1>
+
+@if (featured(); as f) {
+  <a class="featured" [routerLink]="['/streams', f.id]">
+    <app-thumbnail [src]="f.thumbnailUrl" [label]="f.gameName" />
+    <div class="lower-third">
+      <span class="tag tag-live">LIVE</span>
+      <h2>{{ f.title }}</h2>
+      <p>{{ f.streamerName }} is playing {{ f.gameName }}</p>
+      <app-viewers [count]="f.viewerCount" />
+      <span class="btn btn-primary">Watch now</span>
+    </div>
+  </a>
+}
+
+@if (games().length) {
+  <section aria-labelledby="games-h">
+    <h2 id="games-h">Popular games</h2>
+    <div class="games">
+      @for (g of games(); track g.code) {
+        <button type="button" class="game-tile" [class.selected]="game() === g.code" [attr.aria-pressed]="game() === g.code"
+                (click)="set({ game: game() === g.code ? null : g.code })">
+          <b>{{ g.name }}</b>
+          <small>{{ g.streams }} live, {{ g.viewers }} watching</small>
+        </button>
+      }
+    </div>
+  </section>
+}
+
+<section aria-labelledby="list-h">
+  <div class="section-head">
+    <h2 id="list-h">{{ show() === 'ended' ? 'Past streams' : show() === 'all' ? 'All streams' : 'Live now' }}</h2>
+    <div class="filters">
+      <div class="segmented" role="group" aria-label="Category">
+        <button type="button" [attr.aria-pressed]="!show()" (click)="set({ show: null })">Live</button>
+        <button type="button" [attr.aria-pressed]="show() === 'ended'" (click)="set({ show: 'ended' })">Past and replays</button>
+        <button type="button" [attr.aria-pressed]="show() === 'all'" (click)="set({ show: 'all' })">All</button>
+      </div>
+      <label class="inline">Sort
+        <select [value]="sort() === 'recent' || show() === 'ended' ? 'recent' : 'viewers'" [disabled]="show() === 'ended'"
+                (change)="set({ sort: $any($event.target).value })">
+          <option value="viewers">Most viewers</option>
+          <option value="recent">Most recent</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  @if (q() || game()) {
+    <div class="active-filters">
+      @if (q()) { <button type="button" class="chip removable" (click)="set({ q: null })">Search: {{ q() }} ✕</button> }
+      @if (game()) { <button type="button" class="chip removable" (click)="set({ game: null })">Game: {{ gameName() }} ✕</button> }
+    </div>
+  }
+
+  @if (results.error()) {
+    <app-load-error [message]="errorText()" (retry)="results.reload()" />
+  } @else if (results.hasValue()) {
+    @let data = results.value();
+    <div class="card-grid">
+      @for (s of data.items; track s.id) { <app-stream-card [stream]="s" /> }
+    </div>
+    @if (!data.items.length) {
+      <app-empty [heading]="filtered() ? 'No streams match' : 'Nobody is live right now'"
+                 [text]="filtered() ? 'Try another search or game.' : 'Watch past streams while you wait.'">
+        @if (filtered()) { <button type="button" class="btn" (click)="set({ q: null, game: null, show: null })">Clear filters</button> }
+        @else { <button type="button" class="btn" (click)="set({ show: 'ended' })">See past streams</button> }
+      </app-empty>
+    }
+    @if (data.totalPages > 1) {
+      <nav class="pager" aria-label="Pages">
+        <button type="button" class="btn" [disabled]="data.page === 0" (click)="set({ page: data.page - 1 })">Previous</button>
+        <span>Page {{ data.page + 1 }} of {{ data.totalPages }}</span>
+        <button type="button" class="btn" [disabled]="data.page + 1 >= data.totalPages" (click)="set({ page: data.page + 1 })">Next</button>
+      </nav>
+    }
+  } @else {
+    <app-skeletons />
+  }
+</section>
