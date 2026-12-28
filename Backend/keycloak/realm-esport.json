@@ -29,13 +29,13 @@
   "oauth2DevicePollingInterval" : 5,
   "enabled" : true,
   "sslRequired" : "external",
-  "registrationAllowed" : false,
+  "registrationAllowed" : true,
   "registrationEmailAsUsername" : false,
   "rememberMe" : false,
   "verifyEmail" : false,
   "loginWithEmailAllowed" : true,
   "duplicateEmailsAllowed" : false,
-  "resetPasswordAllowed" : false,
+  "resetPasswordAllowed" : true,
   "editUsernameAllowed" : false,
   "bruteForceProtected" : false,
   "permanentLockout" : false,
@@ -102,7 +102,7 @@
       "description" : "${role_default-roles}",
       "composite" : true,
       "composites" : {
-        "realm" : [ "offline_access", "uma_authorization" ],
+        "realm" : [ "PLAYER", "offline_access", "uma_authorization" ],
         "client" : {
           "account" : [ "view-profile", "manage-account" ]
         }
@@ -458,6 +458,29 @@
     "notBefore" : 0,
     "groups" : [ ]
   }, {
+    "id" : "41f2358b-6c61-49eb-bf27-45c2919f5e17",
+    "username" : "coach2",
+    "firstName" : "nour",
+    "lastName" : "coach",
+    "email" : "coach2@esport.tn",
+    "emailVerified" : true,
+    "createdTimestamp" : 1798473247579,
+    "enabled" : true,
+    "totp" : false,
+    "credentials" : [ {
+      "id" : "b4528a80-bb6a-4c49-8d6b-7cfb3627dc52",
+      "type" : "password",
+      "userLabel" : "My password",
+      "createdDate" : 1798473288403,
+      "secretData" : "{\"value\":\"TyPmfX/a3K7zB4AwnIHVEC7Z9DV1aYkVKmmid5LqRv4=\",\"salt\":\"fHrIJeERNITR516SCkXBUw==\",\"additionalParameters\":{}}",
+      "credentialData" : "{\"hashIterations\":5,\"algorithm\":\"argon2\",\"additionalParameters\":{\"hashLength\":[\"32\"],\"memory\":[\"7168\"],\"type\":[\"id\"],\"version\":[\"1.3\"],\"parallelism\":[\"1\"]}}"
+    } ],
+    "disableableCredentialTypes" : [ ],
+    "requiredActions" : [ ],
+    "realmRoles" : [ "COACH", "default-roles-esport" ],
+    "notBefore" : 0,
+    "groups" : [ ]
+  }, {
     "id" : "3dd8db15-f519-420f-a141-4cfdbd375ab0",
     "username" : "player1",
     "firstName" : "Ali",
@@ -481,6 +504,31 @@
     "disableableCredentialTypes" : [ ],
     "requiredActions" : [ ],
     "realmRoles" : [ "PLAYER", "default-roles-esport" ],
+    "notBefore" : 0,
+    "groups" : [ ]
+  }, {
+    "id" : "b6263696-972c-48e1-82b0-08f1c49f0726",
+    "username" : "player2",
+    "firstName" : "player2",
+    "lastName" : "player2",
+    "email" : "player2@test.com",
+    "emailVerified" : false,
+    "attributes" : {
+      "player_id" : [ "2" ]
+    },
+    "createdTimestamp" : 1798472447826,
+    "enabled" : true,
+    "totp" : false,
+    "credentials" : [ {
+      "id" : "2b8d160d-016f-4e60-8e52-ef6bee15cefc",
+      "type" : "password",
+      "createdDate" : 1798472447936,
+      "secretData" : "{\"value\":\"QBx/YQZQ7hunFYU/0rj58mPytcOUOF/utSdeer83f7E=\",\"salt\":\"h08zljXMgKGFqi6GLV/gUQ==\",\"additionalParameters\":{}}",
+      "credentialData" : "{\"hashIterations\":5,\"algorithm\":\"argon2\",\"additionalParameters\":{\"hashLength\":[\"32\"],\"memory\":[\"7168\"],\"type\":[\"id\"],\"version\":[\"1.3\"],\"parallelism\":[\"1\"]}}"
+    } ],
+    "disableableCredentialTypes" : [ ],
+    "requiredActions" : [ ],
+    "realmRoles" : [ "default-roles-esport" ],
     "notBefore" : 0,
     "groups" : [ ]
   } ],
