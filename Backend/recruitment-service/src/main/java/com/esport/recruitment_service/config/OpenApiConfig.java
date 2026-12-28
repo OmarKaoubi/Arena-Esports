@@ -33,7 +33,7 @@ public class OpenApiConfig {
                                 401 jeton absent ou invalide (Gateway), 403 rôle insuffisant (Gateway), 404 ressource inconnue,
                                 409 conflit (Elo insuffisant, doublon, état incompatible), 503 microservice partenaire indisponible.
                                 Rôles : RECRUITER (tout), PLAYER (lecture, postuler, retirer sa candidature).""")
-                        .contact(new Contact().name("Oussama Mannai - 5SIM1 ESPRIT")))
+                        .contact(new Contact().name("Yasmine TonNom - 5SIM1 ESPRIT")))
                 .components(new Components().addSecuritySchemes(BEARER, new SecurityScheme()
                         .type(SecurityScheme.Type.HTTP)
                         .scheme("bearer")

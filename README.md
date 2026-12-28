@@ -1,6 +1,6 @@
 # microservicerecruitementyasmine — E-Sport Platform, microservice Recrutement
 
-Microservice **Recruitment** de la plateforme e-sport (module AWD, 5SIM1 ESPRIT, Oussama Mannai).
+Microservice **Recruitment** de la plateforme e-sport (module AWD, 5SIM1 ESPRIT, Yasmine TonNom).
 Les organisations publient des offres de recrutement, les joueurs y postulent.
 Seule la **Gateway** est sécurisée : elle valide le jeton JWT émis par **Keycloak** et contrôle le **rôle** (401 / 403).
 

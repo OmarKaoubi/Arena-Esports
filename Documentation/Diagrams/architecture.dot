@@ -5,7 +5,7 @@ digraph G {
   kc [label="Keycloak\n:8180\nrealm esport\nrôles RECRUITER / PLAYER", fillcolor="#fef3c7", color="#b45309"];
   gw [label="API Gateway\n:8095\nJWT + rôles (401 / 403)\nroutes lb://", fillcolor="#dcfce7", color="#15803d"];
   eu [label="Eureka Server\n:8761", fillcolor="#dcfce7", color="#15803d"];
-  rec [label="recruitment-service\n:8083\n(MS de Oussama)", fillcolor="#ede9fe"];
+  rec [label="recruitment-service\n:8083\n(MS de Yasmine)", fillcolor="#ede9fe"];
   db [label="MySQL\nrecruitment_db\n:3310", shape=cylinder, fillcolor="#f3f4f6", color="#374151"];
   mq [label="RabbitMQ\nesport.events (topic)\n+ esport.exchange (match.finished)\n:5673 / UI :15673", shape=box3d, fillcolor="#ffedd5", color="#c2410c"];
   mt [label="match-tournament-service\n:8081\n(équipe)", fillcolor="#fce7f3", color="#be185d"];
