@@ -185,6 +185,18 @@ services:
     restart: on-failure
     networks: [esport-net]
 
+  # ---------------------------------------------------------
+  # 🅰️ Front-end Angular (équipe) — servi par nginx
+  # ---------------------------------------------------------
+  frontend:
+    build: ./Frontend/esport-front
+    ports:
+      - "4200:80"                       # même adresse qu'en développement : http://localhost:4200
+    depends_on:
+      gateway-service: { condition: service_started }
+      keycloak:        { condition: service_healthy }
+    networks: [esport-net]
+
 # ---------------------------------------------------------
 # 🌐 Réseau commun : les conteneurs se joignent par leur NOM (rabbitmq, mysql, keycloak...)
 # ---------------------------------------------------------
