@@ -31,7 +31,11 @@ public class Booking {
     private String coachId;
 
     @Column(nullable = false)
-    private String playerId;
+    private String playerId;          // identifiant Keycloak (UUID, claim "sub")
+
+    // ⬇️ NOUVEAU : numéro du joueur (claim "player_id") compris par wallet-service.
+    // Pas "nullable = false" : les anciens tests (BookingTest) créent des réservations sans lui.
+    private Long playerNumber;
 
     @Column(nullable = false)
     private LocalDateTime startAt;

@@ -30,3 +30,23 @@ spring:
               uri: lb://recruitment-service
               predicates:
                 - Path=/api/openings/**,/api/applications/**
+
+            # ⬇️ NOUVEAU (documentation) — la doc OpenAPI de coaching via la Gateway
+            #    /docs/coaching/v3/api-docs  →  coaching-service /v3/api-docs
+            - id: coaching-docs
+              uri: lb://coaching-service
+              predicates:
+                - Path=/docs/coaching/v3/api-docs/**,/docs/coaching/v3/api-docs
+              filters:
+                - RewritePath=/docs/coaching/(?<segment>.*), /$\{segment}
+
+# ⬇️ NOUVEAU (documentation) — Swagger UI central dans la Gateway
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: coaching
+        url: /docs/coaching/v3/api-docs
+      # Plus tard, les autres membres ajoutent leur ligne ici, par exemple :
+      # - name: wallet
+      #   url: /docs/wallet/v3/api-docs
