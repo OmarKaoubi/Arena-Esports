@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { PageResponse, StreamRequest, StreamResponse, StreamStatus, StreamSummary } from '../models/api.models';
+import { BroadcastInfo, PageResponse, StreamCreated, StreamRequest, StreamResponse, StreamStatus, StreamSummary } from '../models/api.models';
 
 export interface StreamQuery {
   status?: StreamStatus;
@@ -50,10 +50,14 @@ export class StreamApi {
     );
   }
 
-  create(body: StreamRequest) { return this.http.post<StreamResponse>(this.base, body); }
+  create(body: StreamRequest) { return this.http.post<StreamCreated>(this.base, body); }
   update(id: string, body: StreamRequest) { return this.http.put<StreamResponse>(`${this.base}/${id}`, body); }
   start(id: string) { return this.http.post<StreamResponse>(`${this.base}/${id}/start`, null); }
   stop(id: string) { return this.http.post<StreamResponse>(`${this.base}/${id}/stop`, null); }
+
+  /** OBS settings of a native stream (owner only). */
+  broadcast(id: string) { return this.http.get<BroadcastInfo>(`${this.base}/${id}/broadcast`); }
+  regenerateKey(id: string) { return this.http.post<BroadcastInfo>(`${this.base}/${id}/broadcast/key`, null); }
 
   /** Number of records including deleted ones (admin only). */
   adminTotal() {

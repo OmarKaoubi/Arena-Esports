@@ -21,7 +21,7 @@ public class StreamController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public StreamResponse create(@Valid @RequestBody StreamRequest request, JwtAuthenticationToken auth) {
+    public StreamCreated create(@Valid @RequestBody StreamRequest request, JwtAuthenticationToken auth) {
         return service.create(request, CurrentUser.from(auth));
     }
 

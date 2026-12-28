@@ -1,6 +1,8 @@
 package com.gaming.stream.entity;
 
+import com.gaming.stream.enums.MediaState;
 import com.gaming.stream.enums.Platform;
+import com.gaming.stream.enums.RecordingState;
 import com.gaming.stream.enums.StreamStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -42,10 +44,10 @@ public class StreamSession {
     @Column(nullable = false)
     private Platform platform;
 
-    @Column(nullable = false)
+    /** Null for native streams. */
     private String streamUrl;
 
-    @Column(nullable = false)
+    /** Null for native streams. */
     private String externalRef;
 
     @Enumerated(EnumType.STRING)
@@ -59,8 +61,26 @@ public class StreamSession {
     private Instant endedAt;
     private Instant deletedAt;
 
+    /** Native streams only, chosen at creation because it is part of the publishing path. */
+    @Column(nullable = false, updatable = false)
+    private boolean recordingEnabled;
+
+    /** Native streams only: what the media server reports. */
+    @Enumerated(EnumType.STRING)
+    private MediaState mediaState;
+
+    /** When OBS dropped out, while the stream waits for it to come back. */
+    private Instant interruptedAt;
+
+    @Enumerated(EnumType.STRING)
+    private RecordingState recordingState;
+
     @Version
     private Long version;
+
+    public boolean isNative() {
+        return platform == Platform.NATIVE;
+    }
 
     public Long durationSeconds() {
         if (startedAt == null) {

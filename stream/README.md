@@ -2,8 +2,7 @@
 
 Java 17, Spring Boot 4.1.4, Spring Cloud 2025.1.6, port 8085.
 
-> **Not yet compiled or run.** This code was written where Maven Central was blocked. Treat step 3 as the
-> first real build and report any error with its full message.
+Streams come from Twitch, from YouTube, or straight from OBS Studio: see [Native broadcasting](#native-broadcasting).
 
 ## Versions
 
@@ -29,7 +28,7 @@ STREAM-SERVICE exposes `/ws` as designed. The team must choose:
 | `stream-service/` | The microservice |
 | `eureka-server/`, `config-server/` | Local stand-ins for the shared services |
 | `config-repo/` | Files served by the Config Server |
-| `infra/` | Keycloak realm, gateway route snippet |
+| `infra/` | Keycloak realm, gateway route snippet, MediaMTX configuration and hooks |
 | `tools/` | Smoke test and chat test page |
 
 Inside `stream-service/src/main/java/com/gaming/stream`, in the order the service was built:
@@ -41,6 +40,7 @@ Inside `stream-service/src/main/java/com/gaming/stream`, in the order the servic
 5. `controller`: the REST endpoints.
 6. `messaging`: the event is saved with the status change, then a relay publishes it.
 7. `websocket`: STOMP chat, token on CONNECT, session closed when the token expires.
+8. `media`: native broadcasting (keys, answers to the media server, live status, recordings).
 
 ## Run it on Windows with IntelliJ IDEA
 
@@ -105,6 +105,93 @@ Leave the other window's token empty: it receives messages but gets an error if 
 Test users `player1`, `player2`, `coach1`, `org1`, `admin1`, `visitor1`, all with password `password`.
 They and the password grant are for local development only.
 
+## Native broadcasting
+
+A player creates a stream of type "Native", pastes a server address and a key into OBS, and viewers watch on the
+site. No Twitch or YouTube account is involved.
+
+```
+OBS --RTMP 1935--> MediaMTX --WebRTC 8889 + 8189, or HLS 8887--> browser
+                      |  "may this key publish?", "video arrived", "video stopped"
+                      v
+               STREAM-SERVICE 8085 (/internal/mediamtx, never routed by the Gateway)
+```
+
+### OBS Studio, step by step
+
+1. On the site: New stream > "Native, on Arena Live" > Create stream. The OBS setup page opens.
+2. OBS: Settings > Stream > Service **Custom...**
+   - Server: `rtmp://localhost:1935/live`, or `/record` when recording is on (copy it from the page)
+   - Stream Key: paste the key from the page. Leave "Use authentication" off.
+3. OBS: Settings > Output > Output Mode **Advanced** > Streaming:
+   - Video encoder: an H.264 one. Rate control CBR, 2500 to 6000 Kbps. Keyframe interval **1 or 2 s**.
+   - **B-frames 0**: x264, set Tune to `zerolatency`; NVENC, set B-Frames to 0. With B-frames the stream still
+     works, but browsers cannot take it over WebRTC and switch to HLS. With the untouched defaults of OBS (B-frames, a
+     keyframe every 8 s) a viewer waited 25 seconds for the first picture in our test.
+4. Press **Start Streaming**. The stream goes live on the site by itself within a few seconds.
+5. To finish, press **End stream** on the site, then Stop Streaming in OBS.
+
+The key is shown once and only its SHA-256 hash is stored. Lost it, or shown it by accident? "Generate a new key"
+replaces it and disconnects whoever used the old one.
+
+### Status, and what happens when OBS drops out
+
+| What happens | `status` | `playback.mediaState` |
+| --- | --- | --- |
+| Created | CREATED | WAITING |
+| Video arrives | LIVE | ONLINE |
+| Video stops (crash, Wi-Fi, "Stop Streaming") | LIVE | INTERRUPTED |
+| Video returns within 60 s | LIVE | ONLINE |
+| No video for 60 s | ENDED, `endedAt` = the moment the video stopped | OFFLINE |
+| "End stream" on the site | ENDED, and OBS is disconnected | OFFLINE |
+
+- ENDED is final. To broadcast again, create a new stream.
+- MediaMTX reports each change through a hook. Every 3 seconds STREAM-SERVICE also asks it who is publishing, so
+  a lost, repeated or late hook corrects itself.
+- If MediaMTX cannot be reached for more than the 60 s, live native streams end as well.
+- Change the delay with `MEDIA_RECONNECT_GRACE` (for example `120s`).
+
+### Recordings
+
+Chosen when the stream is created. A few seconds after the stream ends, each uninterrupted stretch of video becomes
+a replay of that stream. The MP4 files are in `MEDIA_REPLAY_DIR` (default `data/replays`, relative to the working
+directory); PostgreSQL holds only their names. Deleting the replay deletes the file. Only the owner or an admin can
+do it. What could not be imported stays in the Docker volume `recordings` for 7 days.
+
+### Settings
+
+| Variable | Default | Used by |
+| --- | --- | --- |
+| `MEDIA_INTERNAL_SECRET` | `local-media-secret` | both: it must be the same in STREAM-SERVICE and docker compose |
+| `MEDIA_RTMP_URL`, `MEDIA_WEBRTC_URL`, `MEDIA_HLS_URL` | `rtmp://localhost:1935`, `http://localhost:8889`, `http://localhost:8887` | addresses given to OBS and browsers |
+| `MEDIA_API_URL`, `MEDIA_PLAYBACK_URL` | `http://127.0.0.1:9997`, `http://127.0.0.1:9996` | STREAM-SERVICE only |
+| `MEDIA_PUBLIC_HOST` | `127.0.0.1` | docker compose: the IP or name viewers reach for WebRTC |
+| `STREAM_SERVICE_HOST` | `host.docker.internal:8085` | docker compose: how MediaMTX reaches STREAM-SERVICE |
+| `MEDIA_HLS_PORT` | `8887` | docker compose. Not 8888: Config Server has it |
+| `ALLOWED_ORIGINS` | `http://localhost:4200` | both: the sites allowed to play the video |
+
+To let other computers of the same network watch, replace `localhost` by this machine's IP address in the three
+`MEDIA_*_URL`, set `MEDIA_PUBLIC_HOST` to it, and add the site's address to `ALLOWED_ORIGINS`, to the Angular
+environment and to the Keycloak client.
+
+### Production requirements
+
+- **TLS everywhere.** Keys and video travel in clear text over `rtmp://` and `http://`. Use RTMPS
+  (`MTX_RTMPENCRYPTION=strict`, `MTX_RTMPSERVERKEY`, `MTX_RTMPSERVERCERT`, port 1936), and an HTTPS proxy in front of
+  8889 and HLS. A site served over HTTPS cannot load HTTP video at all.
+- Set a long random `MEDIA_INTERNAL_SECRET`. The `prod` profile has no default and refuses to start without one.
+- Never publish 9997 and 9996, and keep `/internal/**` out of the Gateway and the public proxy.
+- Open 8189 UDP and TCP to viewers. Those on very strict networks also need a TURN server, or HLS.
+- Put `MEDIA_REPLAY_DIR` on a backed-up volume and watch the disk: 5 Mbps is about 2.2 GB per hour.
+
+### Limits
+
+- One quality for everyone: the video is not transcoded. A viewer with a slow connection cannot pick a lower one.
+- The whole audience is served by one MediaMTX server.
+- Run a single instance of STREAM-SERVICE when recording: the replay files are on its disk.
+- H.264 and AAC, the OBS defaults, are what was tested.
+- A viewer who already plays a stream when it ends is cut off; replays, like streams, are public.
+
 ## Switching to the team's shared infrastructure
 
 Set these in the run configuration (Environment variables) and do not start the matching containers:
@@ -121,6 +208,9 @@ For production set `SPRING_PROFILES_ACTIVE=prod`.
 | --- | --- |
 | Port 8085 in use | `netstat -ano \| findstr :8085`, stop that process or set `SERVER_PORT` |
 | 401 with a fresh token | The token's issuer must equal `KEYCLOAK_ISSUER_URI` exactly |
+| `port is already allocated` | Another project uses it, often the match platform (4200, 5672, 15672, 8180, 8761). Stop that project first |
+| OBS: "Failed to connect" | Is STREAM-SERVICE running? MediaMTX asks it about every key. Then check the key, and that the stream has not ended |
+| Live, but no picture | `docker compose logs mediamtx`. "WebRTC doesn't support H264 streams with B-frames": see the OBS settings |
 | Realm missing | `docker compose logs keycloak`, then `docker compose up -d --force-recreate keycloak` |
 | Flyway or schema error | For local data only: `docker compose down -v` and start again |
 

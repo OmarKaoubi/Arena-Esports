@@ -20,7 +20,9 @@ export class StreamActions {
   async stop(stream: StreamResponse, done: () => void): Promise<void> {
     const ok = await this.confirm.ask({
       heading: 'End this stream?',
-      text: 'An ended stream cannot be restarted. Stop OBS as well.',
+      text: stream.playback
+        ? 'An ended stream cannot be restarted. OBS is disconnected; press Stop Streaming there too.'
+        : 'An ended stream cannot be restarted. Stop OBS as well.',
       action: 'End stream',
     });
     if (ok) this.run(stream.id, this.api.stop(stream.id), 'Stream ended', done);

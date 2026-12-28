@@ -159,6 +159,26 @@ app-chat-panel { display: block; }
 .chat-foot input { flex: 1; }
 .counter { text-align: right; font-size: .75rem; }
 
+/* ---------- native broadcasting ---------- */
+.native-player { position: relative; }
+.native-player video { width: 100%; height: 100%; display: block; object-fit: contain; background: #000; }
+.player-cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; padding: 1rem; text-align: center; background: #000c; }
+.player-cover h2, .player-cover p { margin: 0; }
+.player-tools { position: absolute; top: 10px; right: 10px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; }
+.mode { border: 0; margin: .25rem 0; padding: 0; }
+.mode legend { font-weight: 650; margin-bottom: .3rem; }
+.mode .segmented label { flex-direction: row; align-items: center; gap: .45rem; cursor: pointer; }
+.mode .segmented label:has(:checked) { background: var(--raised); color: var(--text); box-shadow: inset 0 -2px 0 var(--violet); }
+.form label.check { flex-direction: row; align-items: center; gap: .5rem; font-weight: 400; }
+.copy-field { display: flex; gap: .5rem; margin-bottom: .75rem; }
+.copy-field input { flex: 1; font-family: ui-monospace, Consolas, monospace; font-size: .85rem; }
+.field-name { display: block; font-weight: 650; margin-bottom: .3rem; }
+.media-state { display: flex; align-items: center; gap: .6rem; font-weight: 650; margin-bottom: .5rem; }
+.media-state::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.media-state.online::before { background: var(--ok); }
+.media-state.interrupted::before { background: #fbbf24; }
+video.thumb { width: 100%; object-fit: contain; background: #000; }
+
 /* ---------- dashboard and admin ---------- */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 0 0 2rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .stats > div { padding: 1rem 1.25rem; }

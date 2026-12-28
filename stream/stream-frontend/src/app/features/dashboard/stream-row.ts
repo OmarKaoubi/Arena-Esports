@@ -23,7 +23,10 @@ import { StreamActions } from './stream-actions';
         </p>
       </div>
       <div class="actions">
-        @if (s.status === 'CREATED') {
+        @if (s.playback && s.status !== 'ENDED') {
+          <a class="btn btn-small" [class.btn-primary]="s.status === 'CREATED'" [routerLink]="['/dashboard/streams', s.id, 'broadcast']"><app-icon name="video" />OBS setup</a>
+        }
+        @if (s.status === 'CREATED' && !s.playback) {
           <button type="button" class="btn btn-primary btn-small" [disabled]="actions.busy() === s.id" (click)="actions.start(s, emit)"><app-icon name="play" />Start</button>
         }
         @if (s.status === 'LIVE') {

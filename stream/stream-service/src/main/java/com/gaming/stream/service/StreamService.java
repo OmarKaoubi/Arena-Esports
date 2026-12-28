@@ -2,8 +2,15 @@ package com.gaming.stream.service;
 
 import com.gaming.stream.dto.*;
 import com.gaming.stream.entity.StreamSession;
+import com.gaming.stream.enums.MediaState;
+import com.gaming.stream.enums.Platform;
+import com.gaming.stream.enums.RecordingState;
 import com.gaming.stream.enums.StreamStatus;
 import com.gaming.stream.exception.ApiException;
+import com.gaming.stream.media.BroadcastService;
+import com.gaming.stream.media.KickPublisher;
+import com.gaming.stream.media.MediaMtxClient;
+import com.gaming.stream.media.MediaPaths;
 import com.gaming.stream.messaging.publisher.OutboxWriter;
 import com.gaming.stream.repository.StreamRepository;
 import com.gaming.stream.security.CurrentUser;
@@ -30,18 +37,33 @@ public class StreamService {
     private final PlatformUrlService urls;
     private final OutboxWriter outbox;
     private final ApplicationEventPublisher events;
+    private final BroadcastService broadcasts;
+    private final MediaMtxClient media;
 
-    public StreamResponse create(StreamRequest request, CurrentUser user) {
+    /** For a native stream the answer also carries the publishing key, this one time. */
+    public StreamCreated create(StreamRequest request, CurrentUser user) {
         StreamSession stream = new StreamSession();
         stream.setStreamerId(user.id());
         stream.setStreamerName(user.name());
+        if (request.platform() == Platform.NATIVE) {
+            stream.setRecordingEnabled(Boolean.TRUE.equals(request.recordingEnabled()));
+            stream.setMediaState(MediaState.WAITING);
+        }
         apply(stream, request);
-        return mapper.toResponse(streams.save(stream));
+        StreamSession saved = streams.save(stream);
+        return new StreamCreated(mapper.toResponse(saved), saved.isNative() ? broadcasts.issue(saved) : null);
     }
 
     public StreamResponse update(UUID id, StreamRequest request, CurrentUser user) {
         StreamSession stream = owned(id, user);
-        if (stream.getStatus() != StreamStatus.CREATED
+        if (stream.isNative() != (request.platform() == Platform.NATIVE)) {
+            throw ApiException.conflict("Create a new stream to change the broadcasting mode");
+        }
+        if (stream.isNative()) {
+            if (request.recordingEnabled() != null && request.recordingEnabled() != stream.isRecordingEnabled()) {
+                throw ApiException.conflict("Create a new stream to change the recording choice");
+            }
+        } else if (stream.getStatus() != StreamStatus.CREATED
                 && (request.platform() != stream.getPlatform()
                 || !request.streamUrl().trim().equals(stream.getStreamUrl()))) {
             throw ApiException.conflict("Platform and URL can only change before the stream starts");
@@ -58,11 +80,23 @@ public class StreamService {
         if (streams.existsByStreamerIdAndStatus(stream.getStreamerId(), StreamStatus.LIVE)) {
             throw ApiException.conflict("This streamer already has a live stream");
         }
+        if (stream.isNative()) {
+            // Clicking is not broadcasting: ask the media server. Normally the stream is live by now.
+            if (!media.isPublishing(stream)) {
+                throw ApiException.conflict("No video is arriving yet. Press Start Streaming in OBS first");
+            }
+            stream.setMediaState(MediaState.ONLINE);
+        }
+        goLive(stream);
+        return mapper.toResponse(stream);
+    }
+
+    /** The one place where a stream becomes live. */
+    public void goLive(StreamSession stream) {
         stream.setStatus(StreamStatus.LIVE);
         stream.setStartedAt(Instant.now());
         outbox.started(stream);
-        events.publishEvent(new StatusChanged(id, StreamStatus.LIVE));
-        return mapper.toResponse(stream);
+        events.publishEvent(new StatusChanged(stream.getId(), StreamStatus.LIVE));
     }
 
     public StreamResponse stop(UUID id, CurrentUser user) {
@@ -70,7 +104,7 @@ public class StreamService {
         if (stream.getStatus() != StreamStatus.LIVE) {
             throw ApiException.conflict("Stream is not live");
         }
-        end(stream);
+        end(stream, Instant.now());
         return mapper.toResponse(stream);
     }
 
@@ -78,7 +112,7 @@ public class StreamService {
     public void delete(UUID id) {
         StreamSession stream = find(id);
         if (stream.getStatus() == StreamStatus.LIVE) {
-            end(stream);
+            end(stream, Instant.now());
         }
         stream.setDeletedAt(Instant.now());
     }
@@ -141,9 +175,16 @@ public class StreamService {
         };
     }
 
-    private void end(StreamSession stream) {
+    /** The one place where a stream ends. OBS is disconnected once this is committed. */
+    public void end(StreamSession stream, Instant at) {
         stream.setStatus(StreamStatus.ENDED);
-        stream.setEndedAt(Instant.now());
+        stream.setEndedAt(at);
+        if (stream.isNative()) {
+            stream.setMediaState(MediaState.OFFLINE);
+            stream.setInterruptedAt(null);
+            stream.setRecordingState(stream.isRecordingEnabled() ? RecordingState.PENDING : null);
+            events.publishEvent(new KickPublisher(stream.getId(), MediaPaths.ingest(stream)));
+        }
         outbox.ended(stream);
         events.publishEvent(new StatusChanged(stream.getId(), StreamStatus.ENDED));
     }
@@ -154,6 +195,9 @@ public class StreamService {
         stream.setGameCode(request.gameCode());
         stream.setGameName(request.gameName().trim());
         stream.setPlatform(request.platform());
+        if (request.platform() == Platform.NATIVE) {
+            return;
+        }
         stream.setStreamUrl(request.streamUrl().trim());
         stream.setExternalRef(urls.streamRef(request.platform(), request.streamUrl()));
     }

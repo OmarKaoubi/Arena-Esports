@@ -18,6 +18,8 @@ const PATHS = {
   send: 'M4 12l16-8-6 16-3-6z',
   user: 'M12 4a4 4 0 100 8 4 4 0 000-8zM4 20c1-4 4-6 8-6s7 2 8 6',
   down: 'M6 9l6 6 6-6',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  refresh: 'M20 11a8 8 0 10-2 6M20 5v6h-6',
   out: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
 };
 export type IconName = keyof typeof PATHS;

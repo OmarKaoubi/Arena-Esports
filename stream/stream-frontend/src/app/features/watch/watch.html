@@ -3,7 +3,11 @@
 } @else if (stream(); as s) {
   <div class="watch">
     <div class="watch-main">
-      <app-stream-player [embedUrl]="s.embedUrl" [title]="s.title" />
+      @if (s.playback; as playback) {
+        <app-native-player [playback]="playback" [live]="live()" [title]="s.title" />
+      } @else {
+        <app-stream-player [embedUrl]="s.embedUrl ?? ''" [title]="s.title" />
+      }
       <div class="watch-title">
         <app-status [status]="s.status" />
         <h1>{{ s.title }}</h1>
@@ -16,9 +20,9 @@
           <p class="muted">Playing <a class="link" routerLink="/streams" [queryParams]="{ game: s.gameCode }">{{ s.gameName }}</a> on {{ platform() }}</p>
         </div>
         <div class="actions">
-          <a class="btn" [href]="s.streamUrl" target="_blank" rel="noopener noreferrer"><app-icon name="out" />Open on {{ platform() }}</a>
+          @if (s.streamUrl) { <a class="btn" [href]="s.streamUrl" target="_blank" rel="noopener noreferrer"><app-icon name="out" />Open on {{ platform() }}</a> }
           <a class="btn" [routerLink]="['/streams', s.id, 'replays']"><app-icon name="film" />Replays</a>
-          @if (owner() && auth.canStream()) { <a class="btn" routerLink="/dashboard/streams">Manage</a> }
+          @if (owner() && auth.canStream()) { <a class="btn" [routerLink]="s.playback ? ['/dashboard/streams', s.id, 'broadcast'] : ['/dashboard/streams']">Manage</a> }
           @if (auth.isAdmin()) { <a class="btn" [routerLink]="['/admin/streams', s.id]"><app-icon name="shield" />Moderate</a> }
         </div>
       </div>

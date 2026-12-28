@@ -4,6 +4,7 @@ import com.gaming.stream.dto.StreamResponse;
 import com.gaming.stream.dto.StreamSummary;
 import com.gaming.stream.entity.StreamSession;
 import com.gaming.stream.enums.StreamStatus;
+import com.gaming.stream.media.MediaPaths;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -13,13 +14,15 @@ public class StreamMapper {
 
     private final PlatformUrlService urls;
     private final ViewerService viewers;
+    private final MediaPaths media;
 
     public StreamResponse toResponse(StreamSession s) {
         return new StreamResponse(s.getId(), s.getStreamerId(), s.getStreamerName(), s.getTitle(), s.getDescription(),
                 s.getGameCode(), s.getGameName(), s.getPlatform(), s.getStreamUrl(),
                 urls.embedUrl(s.getPlatform(), s.getExternalRef()),
                 urls.thumbnailUrl(s.getPlatform(), s.getExternalRef()),
-                s.getStatus(), s.getStartedAt(), s.getEndedAt(), s.durationSeconds(), viewerCount(s));
+                s.getStatus(), s.getStartedAt(), s.getEndedAt(), s.durationSeconds(), viewerCount(s),
+                s.isNative() ? media.playback(s) : null);
     }
 
     public StreamSummary toSummary(StreamSession s) {

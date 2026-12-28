@@ -29,7 +29,7 @@ import { StreamRow } from './stream-row';
       @if (live(); as s) {
         <app-stream-row [stream]="s" (changed)="mine.data.reload()" />
       } @else {
-        <app-empty heading="You are offline" text="Start OBS, then press Start on a stream you have set up." />
+        <app-empty heading="You are offline" text="Start OBS. Native streams go live by themselves; for Twitch and YouTube, press Start on the stream." />
       }
 
       <h2>Ready to start</h2>

@@ -4,8 +4,10 @@ import com.gaming.stream.dto.ReplayRequest;
 import com.gaming.stream.dto.ReplayResponse;
 import com.gaming.stream.entity.Replay;
 import com.gaming.stream.entity.StreamSession;
+import com.gaming.stream.enums.Platform;
 import com.gaming.stream.enums.StreamStatus;
 import com.gaming.stream.exception.ApiException;
+import com.gaming.stream.media.ReplayStorage;
 import com.gaming.stream.repository.ReplayRepository;
 import com.gaming.stream.repository.StreamRepository;
 import com.gaming.stream.security.CurrentUser;
@@ -13,6 +15,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 
@@ -24,6 +28,7 @@ public class ReplayService {
     private final ReplayRepository replays;
     private final StreamRepository streams;
     private final PlatformUrlService urls;
+    private final ReplayStorage storage;
 
     public ReplayResponse add(UUID streamId, ReplayRequest request, CurrentUser user) {
         StreamSession stream = find(streamId);
@@ -45,12 +50,35 @@ public class ReplayService {
 
     public ReplayResponse update(UUID replayId, ReplayRequest request, CurrentUser user) {
         Replay replay = editable(replayId, user);
+        if (replay.getPlatform() == Platform.NATIVE) {
+            // The video is our own file, so only its title can change
+            if (request.platform() != Platform.NATIVE) {
+                throw ApiException.conflict("A recorded replay cannot point to another platform");
+            }
+            replay.setTitle(request.title().trim());
+            return toResponse(replay);
+        }
         apply(replay, request);
         return toResponse(replay);
     }
 
     public void delete(UUID replayId, CurrentUser user) {
-        replays.delete(editable(replayId, user));
+        Replay replay = editable(replayId, user);
+        replays.delete(replay);
+        if (replay.getPlatform() == Platform.NATIVE) {
+            replays.flush();
+            storage.delete(replay.getReplayUrl());
+        }
+    }
+
+    /** The video of a native replay. */
+    @Transactional(readOnly = true)
+    public Path video(UUID replayId) {
+        return replays.findById(replayId)
+                .filter(r -> r.getPlatform() == Platform.NATIVE && r.getStream().getDeletedAt() == null)
+                .map(r -> storage.file(r.getReplayUrl()))
+                .filter(Files::isRegularFile)
+                .orElseThrow(() -> ApiException.notFound("Replay video"));
     }
 
     private Replay editable(UUID id, CurrentUser user) {
@@ -83,7 +111,8 @@ public class ReplayService {
     }
 
     private ReplayResponse toResponse(Replay r) {
-        return new ReplayResponse(r.getId(), r.getStream().getId(), r.getTitle(), r.getReplayUrl(), r.getPlatform(),
+        return new ReplayResponse(r.getId(), r.getStream().getId(), r.getTitle(),
+                r.getPlatform() == Platform.NATIVE ? "/api/replays/" + r.getId() + "/video" : r.getReplayUrl(), r.getPlatform(),
                 r.getThumbnailUrl(), r.getDurationSeconds(), r.getCreatedAt());
     }
 }

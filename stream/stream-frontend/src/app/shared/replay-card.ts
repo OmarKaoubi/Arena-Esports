@@ -11,16 +11,25 @@ import { Thumbnail } from './thumbnail';
   template: `
     @let r = replay();
     <article class="card">
-      <a class="thumb" [href]="r.replayUrl" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Watch ' + r.title">
-        <app-thumbnail [src]="r.thumbnailUrl" [label]="platform()" />
-        <span class="corner-br chip">{{ r.durationSeconds | duration }}</span>
-      </a>
+      @if (native()) {
+        <!-- metadata only: nothing is downloaded until someone presses play -->
+        <video class="thumb" controls preload="metadata" playsinline [src]="r.replayUrl" [attr.aria-label]="r.title"></video>
+      } @else {
+        <a class="thumb" [href]="r.replayUrl" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Watch ' + r.title">
+          <app-thumbnail [src]="r.thumbnailUrl" [label]="platform()" />
+          <span class="corner-br chip">{{ r.durationSeconds | duration }}</span>
+        </a>
+      }
       <div class="card-body column">
         <h3>{{ r.title }}</h3>
         <p class="muted">{{ platform() }}, added {{ r.createdAt | date: 'd MMM y' }}</p>
-        <a class="link url" [href]="r.replayUrl" target="_blank" rel="noopener noreferrer">{{ r.replayUrl }}</a>
+        @if (native()) {
+          <p class="muted">Recorded here, {{ r.durationSeconds | duration }}</p>
+        } @else {
+          <a class="link url" [href]="r.replayUrl" target="_blank" rel="noopener noreferrer">{{ r.replayUrl }}</a>
+        }
         <div class="actions">
-          <a class="btn btn-small" [href]="r.replayUrl" target="_blank" rel="noopener noreferrer"><app-icon name="out" />Watch</a>
+          @if (!native()) { <a class="btn btn-small" [href]="r.replayUrl" target="_blank" rel="noopener noreferrer"><app-icon name="out" />Watch</a> }
           @if (editable()) {
             <button type="button" class="btn btn-small" (click)="edit.emit()"><app-icon name="edit" />Edit</button>
             <button type="button" class="btn btn-small btn-danger" (click)="remove.emit()"><app-icon name="trash" />Delete</button>
@@ -34,5 +43,6 @@ export class ReplayCard {
   readonly editable = input(false);
   readonly edit = output<void>();
   readonly remove = output<void>();
+  protected readonly native = computed(() => this.replay().platform === 'NATIVE');
   protected readonly platform = computed(() => PLATFORM_LABEL[this.replay().platform]);
 }

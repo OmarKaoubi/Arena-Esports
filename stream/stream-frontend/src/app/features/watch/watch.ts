@@ -14,6 +14,7 @@ import { ChatLog } from '../../shared/chat-log';
 import { ChatPanel } from '../../shared/chat-panel';
 import { DurationPipe } from '../../shared/format';
 import { Icon } from '../../shared/icon';
+import { NativePlayer } from '../../shared/native-player';
 import { StreamPlayer } from '../../shared/stream-player';
 import { LoadError, StatusTag, ViewerCounter } from '../../shared/ui';
 
@@ -21,7 +22,7 @@ const HEARTBEAT_MS = 20_000; // the backend drops viewers after 60 s of silence
 
 @Component({
   selector: 'app-watch-view',
-  imports: [DatePipe, DurationPipe, RouterLink, ChatPanel, StreamPlayer, StatusTag, ViewerCounter, LoadError, Icon],
+  imports: [DatePipe, DurationPipe, RouterLink, ChatPanel, StreamPlayer, NativePlayer, StatusTag, ViewerCounter, LoadError, Icon],
   templateUrl: './watch.html',
 })
 export class WatchView implements OnInit {
@@ -115,8 +116,9 @@ export class WatchView implements OnInit {
       this.realtime.open(this.id(), {
         chat: (event: ChatMessage | ChatDeleted) => this.messages.set(this.log.apply([event])),
         viewers: (event) => this.viewerCount.set(event.count),
-        status: () => {
-          this.toast.success('The stream status changed.');
+        status: (event) => {
+          // A native stream also reports when its video drops out or returns; the player shows that
+          if (event.status !== this.stream()?.status) this.toast.success('The stream status changed.');
           this.load();
         },
         error: (message) => {

@@ -36,7 +36,7 @@ import { EmptyState, LoadError, Skeletons } from '../../shared/ui';
           <app-replay-card [replay]="r" [editable]="editable()" (edit)="openDialog(r)" (remove)="remove(r)" />
         }
       </div>
-      @if (!replays.value().length) { <app-empty heading="No replays yet" text="Replays appear here once the streamer adds a video link." /> }
+      @if (!replays.value().length) { <app-empty heading="No replays yet" [text]="s.playback?.recordingEnabled ? 'The recording appears here a few moments after the stream ends.' : 'Replays appear here once the streamer adds a video link.'" /> }
     } @else {
       <app-skeletons [count]="3" />
     }`,
@@ -67,7 +67,7 @@ export class Replays {
   }
 
   protected async remove(replay: ReplayResponse): Promise<void> {
-    const ok = await this.confirm.ask({ heading: 'Delete this replay?', text: `“${replay.title}” will be removed. The video stays on the platform.`, action: 'Delete replay' });
+    const ok = await this.confirm.ask({ heading: 'Delete this replay?', text: replay.platform === 'NATIVE' ? `“${replay.title}” will be removed and its video deleted for good.` : `“${replay.title}” will be removed. The video stays on the platform.`, action: 'Delete replay' });
     if (!ok) return;
     this.api.delete(replay.id).subscribe({
       next: () => { this.toast.success('Replay deleted'); this.replays.reload(); },

@@ -6,7 +6,7 @@ Angular 22, standalone components and signals. It uses the existing STREAM REST 
 
 Needs Node.js 22.22.3+, 24.15+ or 26+ (check with `node -v`). Ports: app 4200, STREAM 8085, Keycloak 8180.
 
-1. In `stream-platform`: `docker compose up -d postgres redis rabbitmq keycloak`
+1. In `stream-platform`: `docker compose up -d postgres redis rabbitmq keycloak mediamtx`
 2. In IntelliJ: start Eureka, Config Server and STREAM as you do today.
 3. Here:
 
@@ -49,8 +49,14 @@ player1, player2 (stream and chat) · coach1, org1 (chat) · admin1 (everything)
 | `/streams/:id/replays` | everyone; owner and admin edit | replay list, add, edit, delete |
 | `/dashboard` | PLAYER, ADMIN | totals, live stream, ready to start, history |
 | `/dashboard/streams`, `/new`, `/:id/edit` | PLAYER, ADMIN | my streams, start, stop, create and edit with OBS steps |
+| `/dashboard/streams/:id/broadcast` | owner of a native stream | OBS address and key, connection status, preview, end stream |
 | `/dashboard/replays` | PLAYER, ADMIN | ended streams and their replays |
 | `/admin`, `/admin/streams/:id` | ADMIN | totals, search, delete streams, moderate chat |
+
+## Native player
+
+`shared/native-player.ts` plays native streams: WebRTC first (under a second of delay), then HLS (a few seconds) when WebRTC shows
+no picture. The WebRTC reader in `src/vendor/mediamtx` is the official one of MediaMTX v1.23.0, unmodified (MIT). HLS uses `hls.js`.
 
 ## Structure
 

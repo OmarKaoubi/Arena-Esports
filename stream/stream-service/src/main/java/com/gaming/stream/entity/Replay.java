@@ -25,8 +25,12 @@ public class Replay {
     @Column(nullable = false)
     private String title;
 
+    /** An external address, or the name of a stored file for native replays. */
     @Column(nullable = false)
     private String replayUrl;
+
+    /** Native replays only: start of the recording, as the media server names it. Prevents importing it twice. */
+    private String recordedAt;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

@@ -1,6 +1,15 @@
-C:\Users\douzm\OneDrive\Desktop\Study\Architechture web\stream-platform\stream-service\src\test\java\com\gaming\stream\controller\StreamControllerSecurityTest.java
-C:\Users\douzm\OneDrive\Desktop\Study\Architechture web\stream-platform\stream-service\src\test\java\com\gaming\stream\messaging\OutboxRelayTest.java
-C:\Users\douzm\OneDrive\Desktop\Study\Architechture web\stream-platform\stream-service\src\test\java\com\gaming\stream\repository\StreamRepositoryTest.java
-C:\Users\douzm\OneDrive\Desktop\Study\Architechture web\stream-platform\stream-service\src\test\java\com\gaming\stream\service\PlatformUrlServiceTest.java
-C:\Users\douzm\OneDrive\Desktop\Study\Architechture web\stream-platform\stream-service\src\test\java\com\gaming\stream\service\StreamServiceTest.java
-C:\Users\douzm\OneDrive\Desktop\Study\Architechture web\stream-platform\stream-service\src\test\java\com\gaming\stream\websocket\StompAuthInterceptorTest.java
+C:\Users\iyed\Downloads\stream-platform\stream-platform\stream-service\src\test\java\com\gaming\stream\controller\NativeBroadcastSecurityTest.java
+C:\Users\iyed\Downloads\stream-platform\stream-platform\stream-service\src\test\java\com\gaming\stream\controller\StreamControllerSecurityTest.java
+C:\Users\iyed\Downloads\stream-platform\stream-platform\stream-service\src\test\java\com\gaming\stream\media\BroadcastServiceTest.java
+C:\Users\iyed\Downloads\stream-platform\stream-platform\stream-service\src\test\java\com\gaming\stream\media\MediaAuthServiceTest.java
+C:\Users\iyed\Downloads\stream-platform\stream-platform\stream-service\src\test\java\com\gaming\stream\media\MediaSynchronizerTest.java
+C:\Users\iyed\Downloads\stream-platform\stream-platform\stream-service\src\test\java\com\gaming\stream\media\MediaTestData.java
+C:\Users\iyed\Downloads\stream-platform\stream-platform\stream-service\src\test\java\com\gaming\stream\media\NativeLifecycleTest.java
+C:\Users\iyed\Downloads\stream-platform\stream-platform\stream-service\src\test\java\com\gaming\stream\media\RecordingImporterTest.java
+C:\Users\iyed\Downloads\stream-platform\stream-platform\stream-service\src\test\java\com\gaming\stream\messaging\OutboxRelayTest.java
+C:\Users\iyed\Downloads\stream-platform\stream-platform\stream-service\src\test\java\com\gaming\stream\repository\NativeStreamRepositoryTest.java
+C:\Users\iyed\Downloads\stream-platform\stream-platform\stream-service\src\test\java\com\gaming\stream\repository\StreamRepositoryTest.java
+C:\Users\iyed\Downloads\stream-platform\stream-platform\stream-service\src\test\java\com\gaming\stream\service\NativeStreamServiceTest.java
+C:\Users\iyed\Downloads\stream-platform\stream-platform\stream-service\src\test\java\com\gaming\stream\service\PlatformUrlServiceTest.java
+C:\Users\iyed\Downloads\stream-platform\stream-platform\stream-service\src\test\java\com\gaming\stream\service\StreamServiceTest.java
+C:\Users\iyed\Downloads\stream-platform\stream-platform\stream-service\src\test\java\com\gaming\stream\websocket\StompAuthInterceptorTest.java

@@ -54,3 +54,16 @@ app:
   twitch-parent: ${TWITCH_PARENT:localhost}
   allowed-origins: ${ALLOWED_ORIGINS:http://localhost:4200}
   debug-queue: false
+  # Native broadcasting (MediaMTX). Addresses that creators and viewers use:
+  media:
+    rtmp-url: ${MEDIA_RTMP_URL:rtmp://localhost:1935}
+    webrtc-url: ${MEDIA_WEBRTC_URL:http://localhost:8889}
+    hls-url: ${MEDIA_HLS_URL:http://localhost:8887}
+    # Private addresses, for this service only:
+    api-url: ${MEDIA_API_URL:http://127.0.0.1:9997}
+    playback-url: ${MEDIA_PLAYBACK_URL:http://127.0.0.1:9996}
+    # The same value as in docker-compose.yml
+    internal-secret: ${MEDIA_INTERNAL_SECRET:local-media-secret}
+    # How long a live stream waits for OBS to reconnect before it ends
+    reconnect-grace: ${MEDIA_RECONNECT_GRACE:60s}
+    replay-dir: ${MEDIA_REPLAY_DIR:data/replays}

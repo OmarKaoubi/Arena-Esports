@@ -1,6 +1,16 @@
-com\gaming\stream\controller\StreamControllerSecurityTest.class
+com\gaming\stream\controller\NativeBroadcastSecurityTest$Config.class
 com\gaming\stream\messaging\OutboxRelayTest.class
 com\gaming\stream\service\PlatformUrlServiceTest.class
+com\gaming\stream\media\RecordingImporterTest.class
 com\gaming\stream\websocket\StompAuthInterceptorTest.class
+com\gaming\stream\controller\NativeBroadcastSecurityTest.class
 com\gaming\stream\repository\StreamRepositoryTest.class
+com\gaming\stream\repository\NativeStreamRepositoryTest.class
+com\gaming\stream\media\BroadcastServiceTest.class
+com\gaming\stream\controller\StreamControllerSecurityTest.class
+com\gaming\stream\media\MediaAuthServiceTest.class
+com\gaming\stream\media\MediaSynchronizerTest.class
+com\gaming\stream\media\MediaTestData.class
+com\gaming\stream\service\NativeStreamServiceTest.class
+com\gaming\stream\media\NativeLifecycleTest.class
 com\gaming\stream\service\StreamServiceTest.class

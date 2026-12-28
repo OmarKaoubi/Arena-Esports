@@ -13,6 +13,7 @@ export const routes: Routes = [
   { path: 'dashboard/streams', title: 'My streams | Arena Live', canActivate: [creator], loadComponent: () => import('./features/dashboard/my-streams').then((m) => m.MyStreams) },
   { path: 'dashboard/streams/new', title: 'New stream | Arena Live', canActivate: [creator], loadComponent: () => import('./features/dashboard/stream-editor').then((m) => m.StreamEditor) },
   { path: 'dashboard/streams/:id/edit', title: 'Edit stream | Arena Live', canActivate: [creator], loadComponent: () => import('./features/dashboard/stream-editor').then((m) => m.StreamEditor) },
+  { path: 'dashboard/streams/:id/broadcast', title: 'OBS setup | Arena Live', canActivate: [creator], loadComponent: () => import('./features/dashboard/broadcast').then((m) => m.BroadcastPage) },
   { path: 'dashboard/replays', title: 'My replays | Arena Live', canActivate: [creator], loadComponent: () => import('./features/dashboard/my-replays').then((m) => m.MyReplays) },
   { path: 'admin', title: 'Admin | Arena Live', canActivate: [admin], loadComponent: () => import('./features/admin/admin').then((m) => m.Admin) },
   { path: 'admin/streams/:id', title: 'Moderate chat | Arena Live', canActivate: [admin], loadComponent: () => import('./features/admin/moderation').then((m) => m.ModerationPage) },

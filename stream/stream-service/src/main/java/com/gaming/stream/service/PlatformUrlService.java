@@ -38,6 +38,7 @@ public class PlatformUrlService {
         String ref = switch (platform) {
             case TWITCH -> TWITCH_HOSTS.contains(host(uri)) ? group(TWITCH_CHANNEL, uri.getPath()) : null;
             case YOUTUBE_LIVE -> youtubeId(uri);
+            case NATIVE -> null; // has no external address
         };
         if (ref == null) {
             throw ApiException.badRequest("Not a valid " + platform + " stream URL");
@@ -50,6 +51,7 @@ public class PlatformUrlService {
         boolean valid = switch (platform) {
             case TWITCH -> TWITCH_HOSTS.contains(host(uri)) && group(TWITCH_VIDEO, uri.getPath()) != null;
             case YOUTUBE_LIVE -> youtubeId(uri) != null;
+            case NATIVE -> false; // created from recordings only
         };
         if (!valid) {
             throw ApiException.badRequest("Not a valid " + platform + " replay URL");
@@ -66,6 +68,7 @@ public class PlatformUrlService {
         return switch (platform) {
             case TWITCH -> "https://player.twitch.tv/?channel=" + ref + "&parent=" + properties.twitchParent();
             case YOUTUBE_LIVE -> "https://www.youtube.com/embed/" + ref;
+            case NATIVE -> null;
         };
     }
 
@@ -74,6 +77,7 @@ public class PlatformUrlService {
             case TWITCH -> "https://static-cdn.jtvnw.net/previews-ttv/live_user_"
                     + ref.toLowerCase(Locale.ROOT) + "-640x360.jpg";
             case YOUTUBE_LIVE -> "https://i.ytimg.com/vi/" + ref + "/hqdefault.jpg";
+            case NATIVE -> null;
         };
     }
 
