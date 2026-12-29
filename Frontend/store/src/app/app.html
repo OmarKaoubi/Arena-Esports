@@ -1,0 +1,42 @@
+<div class="layout">
+  <aside class="sidebar">
+    <a class="brand-box" routerLink="/">🎮 Arena</a>
+
+    <nav aria-label="Menu">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">🏠 Accueil</a>
+      <a routerLink="/store" routerLinkActive="active">🛒 Boutique</a>
+      @if (auth.isLoggedIn()) {
+        <a routerLink="/inventory" routerLinkActive="active">🎒 Mon inventaire</a>
+        <a routerLink="/history" routerLinkActive="active">📜 Mes coins</a>
+      }
+      @if (auth.isAdmin()) { <a routerLink="/admin" routerLinkActive="active">⚙️ Admin</a> }
+    </nav>
+
+    @if (sites; as s) {
+      <nav class="sites" aria-label="Autres services">
+        <span class="sites-title">Autres services</span>
+        <a [href]="s.tournaments">🏆 Tournois et matchs</a>
+        <a [href]="s.stream">📺 Arena Live</a>
+        <a [href]="s.training">📈 Smart Training</a>
+        <a [href]="s.coaching">🎓 Coaching</a>
+        <a [href]="s.recruitment">💼 Recrutement</a>
+      </nav>
+    }
+
+    <div class="spacer"></div>
+
+    <div class="account">
+      @if (auth.isLoggedIn()) {
+        <span class="who">{{ auth.displayName() }}</span>
+        @if (api.balance() !== null) { <span class="price" title="Mon solde">💰 {{ api.balance() }} coins</span> }
+        <button class="secondary" (click)="auth.logout()">Déconnexion</button>
+      } @else {
+        <button (click)="auth.login()">Connexion</button>
+      }
+    </div>
+  </aside>
+
+  <main>
+    <router-outlet />
+  </main>
+</div>

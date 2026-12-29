@@ -1,0 +1,53 @@
+# =========================================================
+# Profil "platform" : coaching-service branché sur la plateforme (Match & Tournoi, Stream, Smart Training).
+# Utilisé avec les profils "docker" et "stub" : voir docker-compose.platform.yml
+# =========================================================
+spring:
+  cloud:
+    circuitbreaker:
+      resilience4j:
+        disable-thread-pool: true   # l'appel reste dans le même fil : sinon le jeton du joueur est perdu et le wallet répond 401
+    loadbalancer:
+      cache:
+        ttl: 5s     # un service redémarré est retrouvé en quelques secondes (35 s par défaut)
+  datasource:
+    # MySQL local (port 3307) : les offres et les réservations survivent à un redémarrage
+    url: ${DB_URL}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+  jpa:
+    show-sql: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # les jetons sont émis pour l'adresse vue par le navigateur ; les clés sont lues sur le réseau Docker (profil docker)
+          issuer-uri: ${KEYCLOAK_ISSUER}
+  rabbitmq:
+    username: ${RABBIT_USERNAME:guest}
+    password: ${RABBIT_PASSWORD:guest}
+
+eureka:
+  client:
+    registry-fetch-interval-seconds: 5
+    service-url:
+      defaultZone: ${EUREKA_URL}
+  instance:
+    # deux réseaux Docker : on inscrit le nom, la première adresse IP n'est pas forcément la bonne
+    prefer-ip-address: false
+    hostname: coaching-service
+    lease-renewal-interval-in-seconds: 5
+
+# Le même exchange que les microservices Stream et wallet
+esport:
+  events:
+    exchange: gaming.events
+
+# wallet-service (Arij) : il faut 10 coins par euro pour réserver (vérifiés, pas débités). false = ne pas vérifier
+coaching:
+  wallet:
+    required: ${WALLET_REQUIRED:true}
+
+# Sans clé Stripe, le paiement est simulé (et affiché comme tel). Avec une clé, le vrai Stripe (mode test) est utilisé
+stripe:
+  simulation: true

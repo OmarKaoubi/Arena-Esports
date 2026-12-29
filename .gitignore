@@ -1,4 +1,32 @@
+# Secrets et configuration locale
+.env
+*.env.local
+Backend/infra/private/
+
+# Java
 target/
+*.class
+*.log
+
+# Node
+node_modules/
+dist/
+.angular/
+coverage/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Visuels officiels des éditeurs : téléchargés à la construction, jamais publiés (voir Documentation/ASSETS.md)
+Frontend/*/public/games/official/
+
+# Outils
 .idea/
 *.iml
-*.log
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db

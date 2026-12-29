@@ -1,0 +1,30 @@
+# Profil "platform" : store-inventory-service branché sur la plateforme complète (voir ../docker-compose.platform.yml)
+spring:
+  cloud:
+    loadbalancer:
+      cache:
+        ttl: 5s     # un service redémarré est retrouvé en quelques secondes (35 s par défaut)
+  datasource:
+    # MySQL local (port 3307) : le catalogue et les achats survivent à un redémarrage
+    url: ${DB_URL}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+  jpa:
+    show-sql: false
+    open-in-view: false
+  h2:
+    console:
+      enabled: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # émetteur = adresse vue par le navigateur ; clés lues sur le réseau Docker
+          issuer-uri: ${KEYCLOAK_ISSUER:http://localhost:8180/realms/esport}
+          jwk-set-uri: ${KEYCLOAK_JWKS:http://keycloak:8080/realms/esport/protocol/openid-connect/certs}
+
+eureka:
+  client:
+    registry-fetch-interval-seconds: 5
+  instance:
+    lease-renewal-interval-in-seconds: 5

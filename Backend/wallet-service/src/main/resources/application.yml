@@ -1,0 +1,51 @@
+server:
+  port: 8082
+  error:
+    include-message: always
+
+spring:
+  application:
+    name: wallet-service
+  datasource:
+    url: jdbc:h2:mem:walletdb
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  h2:
+    console:
+      enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://localhost:8180/realms/esport/protocol/openid-connect/certs
+  # RabbitMQ (communication asynchrone) : localhost en local, rabbitmq dans Docker
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: 5672
+    username: ${RABBITMQ_USER:gaming}
+    password: ${RABBITMQ_PASSWORD:gaming123}
+    # un message illisible est réessayé 3 fois puis rangé dans wallet.dlq (sinon il reviendrait sans fin)
+    listener:
+      simple:
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 500ms
+
+# Coins offerts à l'ouverture d'un portefeuille, et gagnés à chaque match remporté
+wallet:
+  welcome-coins: ${WELCOME_COINS:500}
+  match-win-coins: ${MATCH_WIN_COINS:50}
+
+eureka:
+  client:
+    service-url:
+      # localhost en local, http://eureka-server:8761/eureka/ dans Docker
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    # nom sous lequel les autres services joignent celui-ci (nom du conteneur dans Docker)
+    hostname: ${INSTANCE_HOSTNAME:localhost}

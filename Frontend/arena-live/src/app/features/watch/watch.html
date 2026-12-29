@@ -1,0 +1,46 @@
+@if (loadError()) {
+  <app-load-error [message]="loadError()" (retry)="load()" />
+} @else if (stream(); as s) {
+  <div class="watch">
+    <div class="watch-main">
+      @if (s.playback; as playback) {
+        <app-native-player [playback]="playback" [live]="live()" [title]="s.title" />
+      } @else {
+        <app-stream-player [embedUrl]="s.embedUrl ?? ''" [title]="s.title" />
+      }
+      <div class="watch-title">
+        <app-status [status]="s.status" />
+        <h1>{{ s.title }}</h1>
+        @if (live()) { <app-viewers [count]="viewerCount()" /> }
+      </div>
+      <div class="streamer">
+        <span class="avatar big" aria-hidden="true">{{ s.streamerName.charAt(0).toUpperCase() }}</span>
+        <div>
+          <b>{{ s.streamerName }}</b>
+          <p class="muted">Playing <a class="link" routerLink="/streams" [queryParams]="{ game: s.gameCode }">{{ s.gameName }}</a> on {{ platform() }}</p>
+        </div>
+        <div class="actions">
+          @if (s.streamUrl) { <a class="btn" [href]="s.streamUrl" target="_blank" rel="noopener noreferrer"><app-icon name="out" />Open on {{ platform() }}</a> }
+          @if (sites.tournaments) {
+            <a class="btn" [href]="sites.tournaments + '/players/' + s.streamerId"><app-icon name="user" />Player profile</a>
+            <a class="btn" [href]="sites.training + '/?player=' + s.streamerId">Statistics</a>
+          }
+          <a class="btn" [routerLink]="['/streams', s.id, 'replays']"><app-icon name="film" />Replays</a>
+          @if (owner() && auth.canStream()) { <a class="btn" [routerLink]="s.playback ? ['/dashboard/streams', s.id, 'broadcast'] : ['/dashboard/streams']">Manage</a> }
+          @if (auth.isAdmin()) { <a class="btn" [routerLink]="['/admin/streams', s.id]"><app-icon name="shield" />Moderate</a> }
+        </div>
+      </div>
+      <div class="panel">
+        @if (s.description) { <p class="description">{{ s.description }}</p> } @else { <p class="muted">No description.</p> }
+        @if (s.startedAt) {
+          <p class="muted">Started {{ s.startedAt | date: 'd MMM y, HH:mm' }}@if (s.status === 'ENDED') {, lasted {{ s.durationSeconds | duration }}}</p>
+        }
+        @if (live() && !auth.loggedIn()) { <p class="muted">Log in to be counted as a viewer and to chat.</p> }
+      </div>
+    </div>
+    <app-chat-panel class="watch-chat" [messages]="messages()" [open]="live()" [online]="room()?.online() ?? false"
+                    [hasOlder]="nextBefore() !== null" (older)="older()" (send)="send($event)" />
+  </div>
+} @else {
+  <div class="skeleton player-skeleton" aria-label="Loading"></div>
+}

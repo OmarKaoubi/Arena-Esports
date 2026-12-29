@@ -1,0 +1,83 @@
+# MediaMTX v1.23.0, native broadcasting for STREAM-SERVICE.
+# Only the settings that differ from the defaults are listed. Any of them can be overridden with an
+# environment variable MTX_<NAME> (see docker-compose.yml). Every option is documented at
+# https://github.com/bluenviron/mediamtx/blob/v1.23.0/mediamtx.yml
+
+logLevel: info
+
+# ---------- who may do what: STREAM-SERVICE decides, for every action including the Control API ----------
+authMethod: http
+# The real address, with its secret, comes from MTX_AUTHHTTPADDRESS in docker-compose.yml.
+authHTTPAddress: http://host.docker.internal:8085/internal/mediamtx/auth
+
+# ---------- Control API and recordings: published on the loopback interface only ----------
+api: true
+apiAddress: :9997
+playback: true
+playbackAddress: :9996
+playbackAllowOrigins: []
+
+# ---------- publishing (OBS Studio) ----------
+rtmp: true
+rtmpAddress: :1935
+# Production: "strict" plus rtmpServerKey / rtmpServerCert, or TLS on a proxy. See the README.
+rtmpEncryption: "no"
+
+# ---------- playback in browsers ----------
+webrtc: true
+webrtcAddress: :8889
+webrtcAllowOrigins: ["http://localhost:4200"]
+webrtcLocalUDPAddress: :8189
+# Same port over TCP, for viewers whose network blocks UDP.
+webrtcLocalTCPAddress: :8189
+# Inside a container the interface addresses are useless to viewers: announce the public host instead.
+webrtcIPsFromInterfaces: false
+webrtcAdditionalHosts: ["127.0.0.1"]
+
+hls: true
+hlsAddress: :8888
+hlsAllowOrigins: ["http://localhost:4200"]
+hlsVariant: lowLatency
+
+# ---------- used only inside the container, by the audio relay (on-online.sh) ----------
+rtsp: true
+rtspTransports: [tcp]
+rtspAddress: 127.0.0.1:8554
+
+# ---------- not used ----------
+srt: false
+moq: false
+ui: false
+metrics: false
+pprof: false
+
+pathDefaults:
+  # A reconnecting publisher replaces its own half-dead connection. Every publisher needs the key first.
+  overridePublisher: true
+  recordPath: /recordings/%path/%Y-%m-%d_%H-%M-%S-%f_%z
+  recordFormat: fmp4
+  recordPartDuration: 1s
+  recordSegmentDuration: 1h
+  # STREAM-SERVICE removes a recording here once it has imported it as a replay.
+  # Whatever it could not import is kept for a week.
+  recordDeleteAfter: 168h
+
+# Any other path is refused, both here and by STREAM-SERVICE.
+paths:
+  # What OBS sends, not recorded: live/<stream id>
+  "~^live/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$":
+    record: false
+    runOnOnline: sh /hooks/on-online.sh
+    runOnOnlineRestart: true
+    runOnOffline: sh /hooks/on-offline.sh
+
+  # What OBS sends when the creator asked for a recording: record/<stream id>
+  "~^record/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$":
+    record: true
+    runOnOnline: sh /hooks/on-online.sh
+    runOnOnlineRestart: true
+    runOnOffline: sh /hooks/on-offline.sh
+
+  # The same video with Opus audio, written by on-online.sh: webrtc/<stream id>
+  "~^webrtc/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$":
+    record: false

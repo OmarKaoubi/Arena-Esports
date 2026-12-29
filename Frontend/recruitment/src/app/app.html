@@ -1,0 +1,51 @@
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">E</div>
+      <div>
+        <div class="brand-name">ESPORT</div>
+        <div class="brand-sub">RECRUITMENT PLATFORM</div>
+      </div>
+    </div>
+
+    <nav class="menu">
+      <a routerLink="/dashboard" routerLinkActive="active"><span class="ico">🏠</span> Dashboard</a>
+      <a routerLink="/offres" routerLinkActive="active"><span class="ico">💼</span> Offres</a>
+      @if (loggedIn) {
+        <a routerLink="/candidatures" routerLinkActive="active"><span class="ico">👥</span> Candidatures</a>
+      }
+      @if (admin) { <a routerLink="/activite" routerLinkActive="active"><span class="ico">📰</span> Activité</a> }
+      @if (platform.sites; as sites) {
+        <span class="sep">Autres services</span>
+        <a [href]="sites.tournaments"><span class="ico">🏆</span> Tournois et matchs</a>
+        <a [href]="sites.stream"><span class="ico">📺</span> Arena Live</a>
+        <a [href]="sites.training"><span class="ico">📈</span> Smart Training</a>
+        <a [href]="sites.coaching"><span class="ico">🎓</span> Coaching</a>
+        <a [href]="sites.store"><span class="ico">🛒</span> Boutique</a>
+      }
+    </nav>
+
+    <div class="user-card">
+      @if (secured && !loggedIn) {
+        <button class="btn btn-primary login" (click)="login()">Connexion</button>
+      } @else if (secured) {
+        <div class="avatar">{{ initial() }}</div>
+        <div class="user-info">
+          <div class="user-name">{{ user() }}</div>
+          <span class="role">{{ role }}</span>
+        </div>
+        <button class="logout" title="Déconnexion" (click)="logout()">⎋</button>
+      } @else {
+        <div class="avatar">🔓</div>
+        <div class="user-info">
+          <div class="user-name">Mode libre</div>
+          <span class="role">SANS KEYCLOAK</span>
+        </div>
+      }
+    </div>
+  </aside>
+
+  <main class="content">
+    <router-outlet />
+  </main>
+</div>

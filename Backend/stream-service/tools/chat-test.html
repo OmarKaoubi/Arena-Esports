@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Chat test</title>
+<body style="font-family:sans-serif;max-width:640px;margin:24px auto">
+<h3>STREAM chat test (development only)</h3>
+<p><input id="id" placeholder="stream id" size="40"></p>
+<p><input id="token" placeholder="access token (empty = visitor)" size="60"></p>
+<button id="connect">Connect</button>
+<p><input id="text" placeholder="message" size="40"> <button id="send">Send</button></p>
+<pre id="log"></pre>
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const log = line => $('log').textContent += line + '\n';
+  let client;
+  $('connect').onclick = () => {
+    const token = $('token').value.trim(), id = $('id').value.trim();
+    client = new StompJs.Client({
+      brokerURL: 'ws://localhost:8085/ws',
+      connectHeaders: token ? { Authorization: 'Bearer ' + token } : {},
+      reconnectDelay: 0,
+      onConnect: () => {
+        log('connected');
+        for (const topic of ['chat', 'viewers', 'status'])
+          client.subscribe(`/topic/streams/${id}/${topic}`, m => log(topic + ': ' + m.body));
+        client.subscribe('/user/queue/errors', m => log('error: ' + m.body));
+      },
+      onStompError: f => log('STOMP error: ' + f.headers.message),
+      onWebSocketClose: e => log('closed ' + e.code + ' ' + e.reason)
+    });
+    client.activate();
+  };
+  $('send').onclick = () => client.publish({
+    destination: `/app/streams/${$('id').value.trim()}/chat`,
+    body: JSON.stringify({ content: $('text').value })
+  });
+</script>
+</body>
+</html>
