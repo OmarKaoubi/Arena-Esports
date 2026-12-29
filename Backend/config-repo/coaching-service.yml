@@ -38,6 +38,10 @@ spring:
       mail.smtp.connectiontimeout: 5000   # 5 s max : Gmail injoignable → on n'attend pas
       mail.smtp.timeout: 5000
 
+# Si MAIL_TO est réglé, toutes les confirmations de paiement vont à cette adresse ; sinon, à celle du joueur
+notification:
+  mail-to: ${MAIL_TO:}
+
 # Stripe : la clé vient d'une VARIABLE D'ENVIRONNEMENT, jamais écrite ici
 stripe:
   secret-key: ${STRIPE_SECRET_KEY:}

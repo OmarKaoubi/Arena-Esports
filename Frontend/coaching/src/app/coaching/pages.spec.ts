@@ -54,6 +54,21 @@ describe('Offres', () => {
     expect(text(f)).toContain('1 occupé(s)');
     expect((f.nativeElement as HTMLElement).querySelector('.slot-row.taken button')).toBeNull();
   });
+
+  it('ouvre les créneaux dans une fenêtre, que Échap ou la croix referme', () => {
+    const f = TestBed.createComponent(OffersPage);
+    const box = () => { f.detectChanges(); return (f.nativeElement as HTMLElement).querySelector('.modal-backdrop [role=dialog]'); };
+    http.expectOne(API + '/offers').flush([offer(1, 'a', 1, 30)]);
+    expect(box()).toBeNull();
+    for (const shut of [() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })), () => click(f, '.modal button', '✖')]) {
+      click(f, 'button', 'Voir les créneaux');
+      expect(box()?.textContent).toContain('Chargement');
+      http.expectOne(API + '/coaches/a/schedule').flush([]);
+      expect(box()?.textContent).toContain('Aucun créneau');
+      shut();
+      expect(box()).toBeNull();
+    }
+  });
 });
 
 describe('Mes réservations', () => {

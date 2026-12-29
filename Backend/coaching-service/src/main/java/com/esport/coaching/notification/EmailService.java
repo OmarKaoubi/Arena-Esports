@@ -13,15 +13,20 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
     private final String from;
+    private final String onlyTo;
 
-    public EmailService(JavaMailSender mailSender, @Value("${spring.mail.username:}") String from) {
+    public EmailService(JavaMailSender mailSender, @Value("${spring.mail.username:}") String from,
+                        @Value("${notification.mail-to:}") String onlyTo) {
         this.mailSender = mailSender;
         this.from = from;
+        this.onlyTo = onlyTo.trim();
         if (from.isBlank()) log.warn("⚠️ MAIL_USERNAME non défini : les e-mails ne seront pas envoyés");
     }
 
     public void send(String to, String subject, String text) {
         if (from.isBlank()) { log.info("E-mail ignoré (MAIL_* non configuré) → {}", subject); return; }
+        // MAIL_TO : toutes les confirmations vont à cette adresse (les comptes de démonstration n'ont pas de vraie boîte)
+        if (!onlyTo.isEmpty()) to = onlyTo;
         if (to == null || to.isBlank()) { log.info("E-mail ignoré : aucun e-mail dans le jeton du joueur"); return; }
         try {
             SimpleMailMessage msg = new SimpleMailMessage();

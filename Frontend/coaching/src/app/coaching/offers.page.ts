@@ -10,6 +10,7 @@ import { PlatformService } from './platform.service';
 @Component({
   selector: 'app-offers',
   imports: [DatePipe, RouterLink],
+  host: { '(document:keydown.escape)': 'close()' },
   template: `
     <section class="hero art">
       @if (heroGame(); as id) { @if (platform.art(id); as src) { <img [src]="src" (error)="platform.artFailed($event, id)" alt=""> } }
@@ -78,8 +79,7 @@ import { PlatformService } from './platform.service';
       </div>
     }
 
-    @if (message()) { <div class="alert success">{{ message() }} <a routerLink="/mes-reservations">Voir mes réservations →</a></div> }
-    @if (error()) { <div class="alert error">❌ {{ error() }}</div> }
+    @if (error() && !selected()) { <div class="alert error">❌ {{ error() }}</div> }
 
     <div class="section-title" id="offres"><h2>Offres de coaching</h2></div>
 
@@ -113,12 +113,21 @@ import { PlatformService } from './platform.service';
     </div>
 
     @if (selected(); as o) {
-      <div class="card">
-        <h2>Créneaux : {{ o.title }}</h2>
+      <!-- Fenêtre : les créneaux s'ouvrent là où on a cliqué, pas en bas de la page -->
+      <div class="modal-backdrop" (click)="close()">
+      <div class="card modal slots" role="dialog" aria-modal="true" [attr.aria-label]="'Créneaux : ' + o.title" (click)="$event.stopPropagation()">
+        <div class="card-head">
+          <h2>{{ o.title }}</h2>
+          <button class="btn sm" aria-label="Fermer" (click)="close()">✖</button>
+        </div>
+        <p class="muted">Avec {{ coachLabel(o.coachId) }} · {{ o.durationMinutes }} min · {{ o.price }} €</p>
+        @if (message()) { <div class="alert success">{{ message() }} <a routerLink="/mes-reservations">Payer maintenant →</a></div> }
+        @if (error()) { <div class="alert error">❌ {{ error() }}</div> }
         <div class="slot-legend">
           <span class="dot free"></span> {{ freeCount() }} libre(s)
           <span class="dot taken"></span> {{ takenCount() }} occupé(s)
         </div>
+        <div class="slot-list">
         @for (s of slots(); track s.id) {
           <div class="slot-row" [class.free]="!s.booked" [class.taken]="s.booked">
             <span class="slot-date">{{ s.startAt | date: 'EEEE dd/MM/yyyy HH:mm' }} → {{ s.endAt | date: 'HH:mm' }}</span>
@@ -137,8 +146,10 @@ import { PlatformService } from './platform.service';
             }
           </div>
         } @empty {
-          <p class="muted">Aucun créneau à venir pour ce coach.</p>
+          <p class="muted">{{ searching() ? 'Chargement des créneaux…' : 'Aucun créneau à venir pour ce coach.' }}</p>
         }
+        </div>
+      </div>
       </div>
     }
   `,
@@ -158,6 +169,10 @@ import { PlatformService } from './platform.service';
     .offer-meta { font-size: 13px; color: #8a93a6; margin: 4px 0; }
 
     /* Créneaux libres / occupés */
+    .slots { width: min(640px, 94vw); box-sizing: border-box; max-height: 88vh; display: flex; flex-direction: column; }
+    .slots p { margin: 0 0 10px; }
+    .slot-list { overflow-y: auto; min-height: 90px; padding-right: 4px; }
+    @media (max-width: 560px) { .slot-row { flex-wrap: wrap; } .slot-date { flex-basis: 100%; } }
     .slot-legend { display: flex; align-items: center; gap: 8px; color: #8a93a6; font-size: 13px; margin: 4px 0 14px; }
     .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-left: 10px; }
     .dot.free { background: #22c55e; }
@@ -184,6 +199,7 @@ export class OffersPage {
   protected readonly message = signal('');
   protected readonly error = signal('');
   protected readonly loading = signal(false);
+  protected readonly searching = signal(false);
 
   // Lien venant d'un autre site : /?coach=<id> (profil NexusPlay) ou /?jeu=<n> (Smart Training)
   private readonly query = new URLSearchParams(location.search);
@@ -290,11 +306,19 @@ export class OffersPage {
 
   // ---------- Créneaux et réservation ----------
   choose(o: Offer) {
-    this.selected.set(o);
+    this.message.set(''); this.error.set('');
     this.slots.set([]);
+    this.selected.set(o);
+    this.loadSlots(o);
+  }
+
+  close() { if (!this.loading()) this.selected.set(null); }
+
+  private loadSlots(o: Offer) {
+    this.searching.set(true);
     this.api.schedule(o.coachId).subscribe({
-      next: (s) => this.slots.set(s),
-      error: (e) => this.error.set(errorMessage(e)),
+      next: (s) => { if (this.selected() === o) this.slots.set(s); this.searching.set(false); },
+      error: (e) => { this.error.set(errorMessage(e)); this.searching.set(false); },
     });
   }
 
@@ -305,7 +329,7 @@ export class OffersPage {
       next: (b) => {
         this.message.set(`✅ Réservation n°${b.id} créée — prix : ${b.price} € (à payer).`);
         this.loading.set(false);
-        this.choose(o);
+        this.loadSlots(o);
       },
       error: (e) => { this.error.set(errorMessage(e)); this.loading.set(false); },
     });
