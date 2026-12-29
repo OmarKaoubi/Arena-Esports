@@ -67,6 +67,14 @@ def registry():
         check(s, bool(ok), f"{len(doc['paths'])} chemins" if ok else status)
 
 
+def schedule():
+    print("Coaching · planning public")
+    coach = listing(call("GET", "/api/coaching/offers")[1])[0]["coachId"]
+    slots, free = (call("GET", f"/api/coaching/coaches/{coach}/{x}")[1] for x in ("schedule", "slots"))
+    check("les créneaux occupés sont visibles, sans le nom du joueur",
+          len(slots) >= len(free) == sum(not s["booked"] for s in slots) and all("playerId" not in s for s in slots), f"{len(free)} libres sur {len(slots)}")
+
+
 def security():
     print("E2 · Sécurité")
     writes = {"match-tournament": ("POST", "/api/tournaments"), "rating": ("POST", "/api/ratings"), "coaching": ("POST", "/api/coaching/offers"),
@@ -229,6 +237,7 @@ if __name__ == "__main__":
     else:
         registry()
         security()
+        schedule()
         crud()
         scenario()
     print(f"\n{'TOUT EST BON' if not failures else str(len(failures)) + ' ECHEC(S) : ' + '; '.join(failures)} ({time.time() - began:.0f} s)")

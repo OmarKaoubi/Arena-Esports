@@ -25,8 +25,10 @@ Au premier démarrage, le conteneur `demo-data` crée les données de démonstra
 | Vérifier toute la plateforme | `python scripts/verify_platform.py` |
 | Montrer une panne | `python scripts/verify_platform.py --panne` |
 | Ouvrir un direct sans OBS | `python scripts/demo_live.py` |
+| Ajouter le monitoring de recruitment-service (Prometheus, Grafana) | `docker compose --profile monitoring up -d` |
 
 Aucun fichier `.env` n'est nécessaire. Pour changer une valeur : copier `Backend/.env.example` en `Backend/.env`.
+C'est aussi là que se règlent la clé Stripe et l'adresse Gmail qui envoie l'e-mail de confirmation d'un paiement de coaching. Sans elles, le paiement est simulé et aucun e-mail ne part.
 
 ## Adresses
 
@@ -42,6 +44,7 @@ Aucun fichier `.env` n'est nécessaire. Pour changer une valeur : copier `Backen
 | http://localhost:8761 | Eureka |
 | http://localhost:8180 | Keycloak (console : `admin` / `admin`) |
 | http://localhost:15672 | RabbitMQ (`guest` / `guest`) |
+| http://localhost:3001 | Grafana (`admin` / `admin`), si le monitoring est lancé ; Prometheus : http://localhost:9090 |
 
 Ports aussi publiés : 1935 (RTMP), 8889, 8189 et 8887 (vidéo), 3308 (MySQL, depuis ce poste seulement).
 Les microservices ne publient **aucun** port : on ne peut les appeler que par la gateway.

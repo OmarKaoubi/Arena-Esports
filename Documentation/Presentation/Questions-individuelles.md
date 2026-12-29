@@ -41,11 +41,13 @@ Après une modification dans `Backend` : `docker compose up -d --build nom-du-se
 
 ## Yosr : coaching
 
-**Fichiers** : `BookingService`, `WalletClient` et son repli, `SecurityConfig`, `config-repo`.
+**Fichiers** : `BookingService`, `SlotScheduleService`, `PaymentNotificationListener` et `EmailService`, `WalletClient` et son repli, `config-repo`.
 
 - **Que se passe-t-il pendant une réservation ?** Le créneau est vérifié, puis recruitment (réduction de 20 % pour un membre d'une organisation), puis wallet (10 coins par euro au minimum), puis le paiement est préparé.
 - **Et si wallet est arrêté ?** Le repli répond et la réservation est refusée proprement avec un 503.
 - **Le paiement est-il réel ?** Stripe en mode test si une clé est fournie, sinon une simulation annoncée comme telle.
+- **Quand part l'e-mail de confirmation ?** Après l'enregistrement du paiement (`@TransactionalEventListener`, `AFTER_COMMIT`) : si le paiement est annulé, rien ne part ; si Gmail ne répond pas, le paiement reste valide. Sans `MAIL_USERNAME`, aucun e-mail n'est envoyé.
+- **Pourquoi `/schedule` en plus de `/slots` ?** `/slots` donne les créneaux libres, `/schedule` tous les créneaux à venir, occupés compris, sans dire qui a réservé.
 - **À quoi sert le Config Server ?** La configuration de coaching est dans `config-repo`, hors du code du service.
 - **Modification** : changer `ORGANIZATION_DISCOUNT` de 0.80 à 0.70 dans `BookingService`.
 
@@ -65,4 +67,5 @@ Après une modification dans `Backend` : `docker compose up -d --build nom-du-se
 - **Comment l'ELO minimum est-il vérifié ?** À la candidature, `PartnerService.checkEligibility` demande l'ELO du joueur à rating-service par OpenFeign. Trop bas : 409 avec les deux valeurs. Joueur sans classement sur ce jeu : il peut postuler.
 - **Que se passe-t-il si rating-service est arrêté ?** Par choix, la candidature passe sans ce contrôle et le journal le note : le recruteur décide de toute façon. Avec `recruitment.sync.strict=true`, elle serait refusée en 503. La page « Autour d'une offre » affiche ce qui répond encore.
 - **Qu'est-ce que Problem Details ?** Un format d'erreur standard (RFC 9457) : type, titre, code, détail, adresse. `GlobalExceptionHandler` le produit pour toutes les erreurs.
+- **À quoi servent Prometheus et Grafana ?** Prometheus lit `/actuator/prometheus` de recruitment-service toutes les 10 secondes ; Grafana affiche les requêtes, les erreurs 5xx, la latence et la mémoire. Cette adresse n'est pas accessible par la gateway.
 - **Modification** : ajouter une règle de validation dans la requête d'une offre, par exemple un titre d'au moins 5 caractères, et montrer le 400.

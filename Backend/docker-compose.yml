@@ -199,6 +199,8 @@ services:
       DB_PASSWORD: ${SERVICES_DB_PASSWORD:-esport-dev}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
       # e-mail de confirmation de paiement : rien n'est envoyé tant que ces valeurs sont vides (voir .env.example)
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
     depends_on:
@@ -335,6 +337,36 @@ services:
     healthcheck:
       <<: *health
       test: ["CMD-SHELL", "nc -z 127.0.0.1 8888 && nc -z 127.0.0.1 8889 && nc -z 127.0.0.1 9997"]
+    restart: unless-stopped
+
+  # ------------------------------------------------------------------ monitoring (facultatif)
+  # docker compose --profile monitoring up -d     (arrêt : docker compose --profile monitoring stop prometheus grafana)
+  prometheus:                             # http://localhost:9090 lit les métriques de recruitment-service
+    image: prom/prometheus:v2.55.1
+    profiles: [monitoring]
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./infra/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:9090/-/healthy"]
+    restart: unless-stopped
+
+  grafana:                                # http://localhost:3001 (3000 est pris par Smart Training)
+    image: grafana/grafana:11.3.0
+    profiles: [monitoring]
+    depends_on:
+      prometheus: { condition: service_healthy }
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+    ports: ["127.0.0.1:3001:3000"]
+    volumes:
+      - ./infra/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:3000/api/health"]
     restart: unless-stopped
 
   # ------------------------------------------------------------------ sites web
