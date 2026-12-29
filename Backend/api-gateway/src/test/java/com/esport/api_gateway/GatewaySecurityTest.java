@@ -111,4 +111,39 @@ class GatewaySecurityTest {
         assertEquals(503, r.statusCode());
         assertTrue(r.body().contains("momentanément indisponible"), r.body());
     }
+
+    @Test
+    void trainingIsPublicForReadingExceptPlans() throws Exception {
+        for (String path : new String[]{"/api/training/players?q=a", "/api/training/organisations", "/api/games", "/api/articles"}) {
+            assertNotEquals(401, call("GET", path).statusCode(), path);
+        }
+        assertEquals(401, call("GET", "/api/training/players/p-1/training-plans").statusCode());
+        assertEquals(401, call("POST", "/api/training/players/p-1/training-plans?game_id=1").statusCode());
+        assertEquals(401, call("POST", "/api/training/organisations").statusCode());
+        assertEquals(401, call("POST", "/api/games").statusCode());
+        assertEquals(401, call("DELETE", "/api/ratings/players/p-1?gameId=1").statusCode());
+    }
+
+    @Test
+    void refusalsAndOutagesUseProblemDetails() throws Exception {
+        var refused = call("GET", "/api/me");
+        assertEquals("application/problem+json", refused.headers().firstValue("Content-Type").orElse(""));
+        assertTrue(refused.body().contains("\"status\":401") && refused.body().contains("\"instance\":\"/api/me\""), refused.body());
+
+        var down = call("GET", "/api/store/items");           // aucun service dans le registre
+        assertEquals(503, down.statusCode());
+        assertEquals("application/problem+json", down.headers().firstValue("Content-Type").orElse(""));
+        assertTrue(down.body().contains("store-inventory-service"), down.body());
+    }
+
+    @Test
+    void swaggerListsEveryMicroservice() throws Exception {
+        var config = call("GET", "/v3/api-docs/swagger-config");
+        assertEquals(200, config.statusCode());
+        for (String service : new String[]{"match-tournament", "rating", "stream", "smart-training", "coaching", "wallet", "store-inventory", "recruitment"}) {
+            assertTrue(config.body().contains("/" + service + "-service/v3/api-docs"), service);
+        }
+        assertNotEquals(401, call("GET", "/wallet-service/v3/api-docs").statusCode());
+        assertEquals(401, call("GET", "/wallet-service/api/wallets").statusCode());
+    }
 }

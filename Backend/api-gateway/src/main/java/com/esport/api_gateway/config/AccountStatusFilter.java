@@ -6,13 +6,11 @@ import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
-import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.time.Duration;
 import java.time.Instant;
@@ -75,13 +73,8 @@ public class AccountStatusFilter implements GlobalFilter, Ordered {
         });
     }
 
-    /** "message" et "detail" : selon les sites, c'est l'un ou l'autre qui est affiché. */
     private static Mono<Void> refuse(ServerWebExchange exchange, String message) {
-        var response = exchange.getResponse();
-        response.setStatusCode(HttpStatus.FORBIDDEN);
-        response.getHeaders().setContentType(MediaType.APPLICATION_JSON);
-        String body = "{\"status\":403,\"error\":\"Forbidden\",\"message\":\"" + message + "\",\"detail\":\"" + message + "\"}";
-        return response.writeWith(Mono.just(response.bufferFactory().wrap(body.getBytes(StandardCharsets.UTF_8))));
+        return Problems.write(exchange, HttpStatus.FORBIDDEN, message);
     }
 
     @Override

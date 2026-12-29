@@ -20,6 +20,7 @@ public class SecurityConfig {
 
     @Bean
     SecurityWebFilterChain springSecurityFilterChain(ServerHttpSecurity http) {
+        SecurityProblems problems = new SecurityProblems();
         return http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .cors(Customizer.withDefaults())
@@ -28,9 +29,15 @@ public class SecurityConfig {
                         // API internes (ex. MediaMTX -> Stream) : jamais accessibles par la gateway, même avec un jeton
                         .pathMatchers("/internal/**", "/*/internal/**").denyAll()
                         .pathMatchers("/actuator/health/**", "/actuator/info", "/fallback/**").permitAll()
+                        // Swagger : la page de la gateway et la documentation OpenAPI de chaque service
+                        .pathMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**", "/webjars/**", "/v3/api-docs/**",
+                                "/*/v3/api-docs", "/*/v3/api-docs/**").permitAll()
                         // VISITEUR (non connecté) : consultation seule des données publiques
                         .pathMatchers(HttpMethod.GET, "/api/tournaments/**", "/api/matches/**", "/api/ratings/**",
-                                "/api/stats/**", "/api/players/**").permitAll()
+                                "/api/stats/**", "/api/players/**", "/api/games/**", "/api/articles/**").permitAll()
+                        // Smart Training : statistiques et clubs publics ; plans d'entraînement vérifiés par le service
+                        .pathMatchers("/api/training/players/*/training-plans/**").authenticated()
+                        .pathMatchers(HttpMethod.GET, "/api/training/**").permitAll()
                         // Stream : chaque règle fine (propriétaire, rôle) est vérifiée par le service ; le chat vérifie le jeton à la connexion STOMP
                         .pathMatchers(HttpMethod.GET, "/api/streams/my-streams", "/api/streams/*/broadcast").authenticated()
                         .pathMatchers(HttpMethod.GET, "/api/streams/**", "/api/replays/*/video", "/ws").permitAll()
@@ -42,7 +49,8 @@ public class SecurityConfig {
                         .pathMatchers("/api/openings/*/ecosystem").authenticated()
                         .pathMatchers(HttpMethod.GET, "/api/openings/**").permitAll()
                         .anyExchange().authenticated())
-                .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))
+                .exceptionHandling(e -> e.authenticationEntryPoint(problems).accessDeniedHandler(problems))
+                .oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()).authenticationEntryPoint(problems).accessDeniedHandler(problems))
                 .build();
     }
 
