@@ -1,6 +1,7 @@
 package com.esport.coaching.messaging;
 
 import com.esport.coaching.service.BookingService;
+import com.esport.coaching.service.FeedbackService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.core.Binding;
@@ -22,9 +23,11 @@ public class PlayerDeletedListener {
     public static final String QUEUE = "coaching.player-deleted";
 
     private final BookingService bookingService;
+    private final FeedbackService feedbackService;
 
     @RabbitListener(queues = QUEUE)
     public void onPlayerDeleted(PlayerDeletedEvent event) {
+        feedbackService.anonymize(event.playerId());
         int cancelled = bookingService.accountDeleted(event.playerId());
         log.info("📥 player.deleted reçu : compte {}, {} séance(s) à venir annulée(s)", event.playerId(), cancelled);
     }

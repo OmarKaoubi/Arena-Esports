@@ -9,6 +9,9 @@ import com.esport.coaching.exception.ForbiddenActionException;
 import com.esport.coaching.exception.ResourceNotFoundException;
 import com.esport.coaching.repository.CoachingOfferRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.Authentication;                                          // ⬇️ NOUVEAU
+import org.springframework.security.core.context.SecurityContextHolder;                           // ⬇️ NOUVEAU
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken; // ⬇️ NOUVEAU
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,13 +23,14 @@ import java.util.List;
 public class OfferService {
 
     private final CoachingOfferRepository offerRepository;
-    private final ProfileClient profileClient;          // ⬇️ NOUVEAU : client Feign vers profile-service
+    private final ProfileClient profileClient;          // client Feign vers profile-service
 
     // ---------- CREATE ----------
     public OfferResponse create(String coachId, OfferRequest req) {
-        ensureCoachValidated(coachId);                   // ⬇️ NOUVEAU : appel SYNCHRONE Coaching → Profile
+        ensureCoachValidated(coachId);                   // appel SYNCHRONE Coaching → Profile
         CoachingOffer offer = CoachingOffer.builder()
                 .coachId(coachId)
+                .coachName(currentUsername())            // ⬇️ NOUVEAU : "coach1" (jeton Keycloak)
                 .gameId(req.gameId())
                 .title(req.title())
                 .description(req.description())
@@ -67,6 +71,8 @@ public class OfferService {
         offer.setLevel(req.level());
         offer.setPrice(req.price());
         offer.setDurationMinutes(req.durationMinutes());
+        String name = currentUsername();                 // ⬇️ NOUVEAU : complète le nom s'il manquait
+        if (name != null) offer.setCoachName(name);
         return OfferResponse.from(offer);
     }
 
@@ -86,7 +92,7 @@ public class OfferService {
                 .orElseThrow(() -> new ResourceNotFoundException("Offre", id));
     }
 
-    // ⬇️ NOUVEAU : demande à profile-service si le coach a été validé par un admin
+    // Demande à profile-service si le coach a été validé par un admin
     public void ensureCoachValidated(String coachId) {
         if (!profileClient.getCoachValidation(coachId).validated())
             throw new BusinessException("Ce profil coach n'est pas encore validé par un administrateur");
@@ -97,5 +103,11 @@ public class OfferService {
         if (!offer.getCoachId().equals(coachId))
             throw new ForbiddenActionException("Cette offre ne vous appartient pas");
         return offer;
+    }
+
+    // ⬇️ NOUVEAU — nom d'utilisateur du coach connecté (claim "preferred_username" du jeton Keycloak)
+    private String currentUsername() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return (auth instanceof JwtAuthenticationToken jwt) ? jwt.getToken().getClaimAsString("preferred_username") : null;
     }
 }

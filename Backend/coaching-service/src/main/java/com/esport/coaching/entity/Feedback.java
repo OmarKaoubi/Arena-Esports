@@ -29,6 +29,10 @@ public class Feedback {
     @Column(nullable = false)
     private String playerId;   // sub Keycloak du joueur
 
+    // ⬇️ NOUVEAU : nom affiché du joueur (claim "preferred_username", ex. "player1")
+    @Column(length = 100)
+    private String playerName;
+
     @Column(nullable = false)
     private String coachId;    // sub Keycloak du coach
 

@@ -12,6 +12,7 @@ import com.esport.coaching.entity.Booking;
 import com.esport.coaching.entity.BookingStatus;
 import com.esport.coaching.entity.CoachingOffer;
 import com.esport.coaching.exception.BusinessException;
+import com.esport.coaching.notification.PaymentConfirmedEvent;
 import com.esport.coaching.payment.SimulatedPaymentService;
 import com.esport.coaching.repository.AvailabilitySlotRepository;
 import com.esport.coaching.repository.BookingRepository;
@@ -151,5 +152,22 @@ class BookingServiceTest {
 
         assertThat(service(true).accountDeleted("gone")).isZero();   // message reçu deux fois
         verify(events, times(2)).publishEvent(any(Object.class));
+    }
+
+    @Test
+    @DisplayName("paiement accepté : l'e-mail de confirmation est demandé avec l'adresse et le nom du jeton ; carte refusée : rien")
+    void paymentAsksForTheConfirmationEmail() {
+        SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(Jwt.withTokenValue("t").header("alg", "none")
+                .subject("player").claim("email", "yacine@example.com").claim("preferred_username", "player").build()));
+        Booking booking = Booking.builder().id(9L).slotId(2L).coachId("coach").playerId("player").offer(offers.find(1L))
+                .price(new BigDecimal("30.00")).startAt(slot.getStartAt()).paymentId(SimulatedPaymentService.PREFIX + "1").build();
+        when(bookings.findById(9L)).thenReturn(Optional.of(booking));
+
+        assertThatThrownBy(() -> service(false).pay("player", 9L, "pm_card_chargeDeclined")).isInstanceOf(BusinessException.class);
+        verify(events, never()).publishEvent(any(Object.class));
+
+        service(false).pay("player", 9L, "pm_card_visa");
+        verify(events).publishEvent((Object) new PaymentConfirmedEvent(9L, "yacine@example.com", "player", "Aim",
+                new BigDecimal("30.00"), slot.getStartAt()));
     }
 }

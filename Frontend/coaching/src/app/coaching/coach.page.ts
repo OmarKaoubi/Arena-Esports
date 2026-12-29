@@ -7,6 +7,8 @@ import { LEVELS } from './levels';
 import { auth } from '../auth/keycloak';
 import { PlatformService } from './platform.service';
 
+type BookingFilter = 'all' | 'toConfirm' | 'confirmed' | 'paid';
+
 @Component({
   selector: 'app-coach',
   imports: [DatePipe, DecimalPipe, FormsModule],
@@ -25,29 +27,50 @@ import { PlatformService } from './platform.service';
       <div class="hero-logo"><span>C</span></div>
     </section>
 
-    <!-- ===== Statistiques ===== -->
+    <!-- ===== Statistiques (⬇️ MODIFIÉ : cliquables) ===== -->
     <div class="stats">
-      <div class="stat"><div class="stat-ico violet">📋</div>
-        <div><div class="stat-value">{{ activeBookings().length }}</div><div class="stat-label">Réservations</div></div></div>
-      <div class="stat"><div class="stat-ico amber">⏳</div>
-        <div><div class="stat-value">{{ toConfirm() }}</div><div class="stat-label">À confirmer</div></div></div>
-      <div class="stat"><div class="stat-ico green">✅</div>
-        <div><div class="stat-value">{{ confirmed() }}</div><div class="stat-label">Confirmées</div></div></div>
-      <div class="stat"><div class="stat-ico cyan">💶</div>
-        <div><div class="stat-value">{{ revenue() | number: '1.0-2' }} €</div><div class="stat-label">Revenus encaissés</div></div></div>
-      <div class="stat"><div class="stat-ico red">⭐</div>
-        <div><div class="stat-value">{{ feedbackCount() ? (average() | number: '1.1-1') : '—' }}</div><div class="stat-label">Note moyenne</div></div></div>
+      <div class="stat clickable" role="button" tabindex="0" title="Toutes les réservations"
+           [class.active]="filter() === 'all'" (click)="setFilter('all')" (keydown.enter)="setFilter('all')">
+        <div class="stat-ico violet">📋</div>
+        <div><div class="stat-value">{{ activeBookings().length }}</div><div class="stat-label">Réservations</div></div>
+      </div>
+      <div class="stat clickable" role="button" tabindex="0" title="Payées, à confirmer"
+           [class.active]="filter() === 'toConfirm'" (click)="setFilter('toConfirm')" (keydown.enter)="setFilter('toConfirm')">
+        <div class="stat-ico amber">⏳</div>
+        <div><div class="stat-value">{{ toConfirm() }}</div><div class="stat-label">À confirmer</div></div>
+      </div>
+      <div class="stat clickable" role="button" tabindex="0" title="Séances confirmées"
+           [class.active]="filter() === 'confirmed'" (click)="setFilter('confirmed')" (keydown.enter)="setFilter('confirmed')">
+        <div class="stat-ico green">✅</div>
+        <div><div class="stat-value">{{ confirmed() }}</div><div class="stat-label">Confirmées</div></div>
+      </div>
+      <div class="stat clickable" role="button" tabindex="0" title="Réservations payées"
+           [class.active]="filter() === 'paid'" (click)="setFilter('paid')" (keydown.enter)="setFilter('paid')">
+        <div class="stat-ico cyan">💶</div>
+        <div><div class="stat-value">{{ revenue() | number: '1.0-2' }} €</div><div class="stat-label">Revenus encaissés</div></div>
+      </div>
+      <div class="stat clickable" role="button" tabindex="0" title="Voir les avis"
+           (click)="scrollTo('avis')" (keydown.enter)="scrollTo('avis')">
+        <div class="stat-ico red">⭐</div>
+        <div><div class="stat-value">{{ feedbackCount() ? (average() | number: '1.1-1') : '—' }}</div><div class="stat-label">Note moyenne</div></div>
+      </div>
     </div>
 
     @if (message()) { <div class="alert success">{{ message() }}</div> }
     @if (error()) { <div class="alert error">❌ {{ error() }}</div> }
 
     <!-- ===== Réservations reçues ===== -->
-    <div class="section-title"><h2>📋 Réservations reçues</h2></div>
+    <div class="section-title" id="reservations"><h2>📋 Réservations reçues</h2></div>
+    @if (filter() !== 'all') {
+      <div class="filter-bar">
+        <span>Filtre : <strong>{{ filterLabel() }}</strong> · {{ visibleBookings().length }} réservation(s)</span>
+        <button class="btn" (click)="setFilter('all')">✖ Tout afficher</button>
+      </div>
+    }
     <table>
       <thead><tr><th>N°</th><th>Offre</th><th>Date</th><th>Prix</th><th>Statut</th><th>Paiement</th><th></th></tr></thead>
       <tbody>
-        @for (b of bookings(); track b.id) {
+        @for (b of visibleBookings(); track b.id) {
           <tr>
             <td>#{{ b.id }}</td>
             <td>{{ b.offerTitle }}
@@ -57,13 +80,19 @@ import { PlatformService } from './platform.service';
             <td><span class="status {{ b.status }}">{{ b.status }}</span></td>
             <td><span class="status {{ b.paymentStatus }}">{{ b.paymentStatus }}</span></td>
             <td class="actions">
-              @if (b.status === 'PENDING' && b.paymentStatus === 'PAID') { <button class="btn primary" (click)="confirm(b)">Confirmer</button> }
+              @if (b.status === 'PENDING' && b.paymentStatus === 'PAID') {
+                <button class="btn primary" [disabled]="busy() === b.id" (click)="confirm(b)">Confirmer</button>
+              }
               @if (b.status === 'PENDING' && b.paymentStatus !== 'PAID') { <span class="muted">En attente du paiement</span> }
-              @if (b.status === 'CONFIRMED') { <button class="btn" (click)="complete(b)">Terminer</button> }
+              @if (b.status === 'CONFIRMED') {
+                <button class="btn" [disabled]="busy() === b.id" (click)="complete(b)">Terminer</button>
+              }
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="7" class="muted">Aucune réservation reçue pour le moment.</td></tr>
+          <tr><td colspan="7" class="muted">
+            {{ filter() === 'all' ? 'Aucune réservation reçue pour le moment.' : 'Aucune réservation pour ce filtre.' }}
+          </td></tr>
         }
       </tbody>
     </table>
@@ -96,7 +125,8 @@ import { PlatformService } from './platform.service';
           <h2>📅 Mes créneaux</h2>
           <button class="btn primary sm" (click)="showSlotForm.set(true)">＋ Ajouter</button>
         </div>
-        @for (s of timeline(); track $index) {
+        <!-- ⬇️ MODIFIÉ : tous les créneaux à venir (libres + réservés) en une seule source -->
+        @for (s of timeline(); track s.id) {
           <div class="list-item">
             <div>
               <div class="title">{{ s.start | date: 'EEEE dd/MM/yyyy' }}</div>
@@ -105,13 +135,13 @@ import { PlatformService } from './platform.service';
             <span class="pill" [class.free]="!s.booked" [class.taken]="s.booked">{{ s.booked ? 'Réservé' : 'Libre' }}</span>
           </div>
         } @empty {
-          <p class="muted">Aucun créneau. Ajoute tes disponibilités !</p>
+          <p class="muted">Aucun créneau à venir. Ajoute tes disponibilités !</p>
         }
       </div>
     </div>
 
     <!-- ===== Avis des joueurs ===== -->
-    <div class="card">
+    <div class="card" id="avis">
       <div class="card-head"><h2>⭐ Avis des joueurs</h2></div>
       @if (feedbackCount()) {
         <div class="rating-big">
@@ -124,7 +154,11 @@ import { PlatformService } from './platform.service';
         @for (f of feedbacks(); track $index) {
           <div class="list-item">
             <div>
-              <div class="stars">{{ stars(f.rating) }}</div>
+              <!-- ⬇️ MODIFIÉ : nom du joueur qui a laissé l'avis -->
+              <div class="review-head">
+                <span class="player">{{ platform.name(f.playerId) || f.playerName || 'Joueur' }}</span>
+                <span class="stars">{{ stars(f.rating) }}</span>
+              </div>
               <div class="sub">{{ f.comment || '(sans commentaire)' }}</div>
             </div>
             <span class="muted">{{ f.createdAt | date: 'dd/MM/yyyy' }}</span>
@@ -179,6 +213,17 @@ import { PlatformService } from './platform.service';
       </div>
     }
   `,
+  // ⬇️ NOUVEAU : cartes cliquables, barre de filtre, en-tête des avis
+  styles: [`
+    .stat.clickable { cursor: pointer; transition: transform .15s, border-color .15s, box-shadow .15s; }
+    .stat.clickable:hover { transform: translateY(-2px); border-color: rgba(99,102,241,.6); }
+    .stat.clickable.active { border-color: #6366f1; box-shadow: 0 0 0 1px #6366f1 inset; }
+    .filter-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+                  background: rgba(99,102,241,.1); border: 1px solid rgba(99,102,241,.35);
+                  border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+    .review-head { display: flex; align-items: center; gap: 10px; }
+    .review-head .player { font-weight: 600; }
+  `],
 })
 export class CoachPage {
   private readonly api = inject(CoachingService);
@@ -187,12 +232,14 @@ export class CoachPage {
 
   protected readonly bookings = signal<Booking[]>([]);
   protected readonly myOffers = signal<Offer[]>([]);
-  protected readonly freeSlots = signal<Slot[]>([]);
+  protected readonly slots = signal<Slot[]>([]);          // ⬇️ MODIFIÉ : tous les créneaux à venir
   protected readonly rating = signal<any>(null);
   protected readonly message = signal('');
   protected readonly error = signal('');
   protected readonly showOfferForm = signal(false);
   protected readonly showSlotForm = signal(false);
+  protected readonly filter = signal<BookingFilter>('all');   // ⬇️ NOUVEAU
+  protected readonly busy = signal<number | null>(null);      // ⬇️ NOUVEAU : évite le double clic
 
   protected readonly levels = LEVELS;
   protected offer = { title: '', description: '', gameId: 1, level: 'INTERMEDIATE', price: 30, durationMinutes: 60 };
@@ -205,16 +252,32 @@ export class CoachPage {
   protected readonly revenue = computed(() =>
     this.activeBookings().filter((b) => b.paymentStatus === 'PAID').reduce((sum, b) => sum + Number(b.price), 0));
 
+  // ⬇️ NOUVEAU — réservations affichées selon la carte cliquée
+  protected readonly visibleBookings = computed(() => {
+    const list = this.bookings();
+    switch (this.filter()) {
+      case 'toConfirm': return list.filter((b) => b.status === 'PENDING' && b.paymentStatus === 'PAID');
+      case 'confirmed': return list.filter((b) => b.status === 'CONFIRMED');
+      case 'paid':      return list.filter((b) => b.paymentStatus === 'PAID' && b.status !== 'CANCELLED');
+      default:          return list;
+    }
+  });
+
+  protected readonly filterLabel = computed(() => ({
+    all: 'toutes', toConfirm: 'à confirmer', confirmed: 'confirmées', paid: 'payées',
+  })[this.filter()]);
+
   // ---------- Avis (on accepte plusieurs noms de champs possibles) ----------
   protected readonly feedbacks = computed<any[]>(() => this.rating()?.feedbacks ?? this.rating()?.recentFeedbacks ?? []);
   protected readonly feedbackCount = computed(() => Number(this.rating()?.count ?? this.rating()?.totalFeedbacks ?? this.feedbacks().length));
   protected readonly average = computed(() => Number(this.rating()?.averageRating ?? this.rating()?.average ?? 0));
 
-  // ---------- Créneaux : libres (API) + réservés (déduits des réservations) ----------
-  protected readonly timeline = computed(() => [
-    ...this.freeSlots().map((s) => ({ start: s.startAt, end: s.endAt, booked: false, label: 'Disponible' })),
-    ...this.activeBookings().map((b) => ({ start: b.startAt, end: b.endAt, booked: true, label: b.offerTitle })),
-  ].sort((a, b) => a.start.localeCompare(b.start)));
+  // ⬇️ MODIFIÉ — créneaux à venir : libres + réservés (titre de l'offre si réservé)
+  protected readonly timeline = computed(() =>
+    this.slots().map((s) => {
+      const b = this.activeBookings().find((x) => x.slotId === s.id);
+      return { id: s.id, start: s.startAt, end: s.endAt, booked: s.booked, label: s.booked ? (b?.offerTitle ?? 'Réservé') : 'Disponible' };
+    }));
 
   constructor() { this.load(); }
 
@@ -232,12 +295,22 @@ export class CoachPage {
   load() {
     this.api.coachBookings().subscribe({ next: (l) => { this.bookings.set(l); this.platform.load(l.map((b) => b.playerId)); }, error: (e) => this.ko(e) });
     this.api.offers().subscribe({ next: (l) => this.myOffers.set(l.filter((o) => o.coachId === this.coachId)), error: (e) => this.ko(e) });
-    this.api.freeSlots(this.coachId).subscribe({ next: (l) => this.freeSlots.set(l), error: (e) => this.ko(e) });
-    this.api.coachFeedbacks(this.coachId).subscribe({ next: (r) => this.rating.set(r), error: () => this.rating.set(null) });
+    this.api.schedule(this.coachId).subscribe({ next: (l) => this.slots.set(l), error: (e) => this.ko(e) });   // ⬇️ MODIFIÉ
+    this.api.coachFeedbacks(this.coachId).subscribe({ next: (r) => { this.rating.set(r); this.platform.load(this.feedbacks().map((f) => f.playerId)); }, error: () => this.rating.set(null) });
   }
 
-  private ok(text: string) { this.error.set(''); this.message.set(text); this.load(); }
-  private ko(e: unknown)   { this.message.set(''); this.error.set(errorMessage(e)); }
+  // ⬇️ NOUVEAU — actions des cartes
+  setFilter(f: BookingFilter) {
+    this.filter.set(f);
+    this.scrollTo('reservations');
+  }
+
+  scrollTo(id: string) {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  private ok(text: string) { this.busy.set(null); this.error.set(''); this.message.set(text); this.load(); }
+  private ko(e: unknown)   { this.busy.set(null); this.message.set(''); this.error.set(errorMessage(e)); }
 
   createOffer() {
     this.api.createOffer(this.offer).subscribe({
@@ -251,6 +324,12 @@ export class CoachPage {
       error: (e) => this.ko(e),
     });
   }
-  confirm(b: Booking)  { this.api.confirm(b.id).subscribe({ next: () => this.ok(`✅ Réservation #${b.id} confirmée.`), error: (e) => this.ko(e) }); }
-  complete(b: Booking) { this.api.complete(b.id).subscribe({ next: () => this.ok(`🏁 Réservation #${b.id} terminée.`), error: (e) => this.ko(e) }); }
+  confirm(b: Booking) {
+    this.busy.set(b.id);
+    this.api.confirm(b.id).subscribe({ next: () => this.ok(`✅ Réservation #${b.id} confirmée.`), error: (e) => this.ko(e) });
+  }
+  complete(b: Booking) {
+    this.busy.set(b.id);
+    this.api.complete(b.id).subscribe({ next: () => this.ok(`🏁 Réservation #${b.id} terminée.`), error: (e) => this.ko(e) });
+  }
 }

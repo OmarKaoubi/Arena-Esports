@@ -16,6 +16,7 @@ import com.esport.coaching.messaging.CoachingEvents.CoachingCancelled;
 import com.esport.coaching.messaging.CoachingEvents.CoachingCompleted;
 import com.esport.coaching.messaging.CoachingEvents.CoachingConfirmed;
 import com.esport.coaching.messaging.CoachingEvents.WalletHistoryEvent;   // A2
+import com.esport.coaching.notification.PaymentConfirmedEvent;           // ⬇️ NOUVEAU (e-mail)
 import com.esport.coaching.payment.StripePaymentService;
 import com.esport.coaching.repository.AvailabilitySlotRepository;
 import com.esport.coaching.repository.BookingRepository;
@@ -25,6 +26,9 @@ import com.stripe.model.PaymentIntent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.core.Authentication;                                          // ⬇️ NOUVEAU
+import org.springframework.security.core.context.SecurityContextHolder;                           // ⬇️ NOUVEAU
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken; // ⬇️ NOUVEAU
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -150,6 +154,7 @@ public class BookingService {
         if ("succeeded".equals(intent.getStatus())) {
             b.setPaymentStatus(PaymentStatus.PAID);
             log.info("Réservation {} payée (Stripe {})", b.getId(), intent.getId());
+            notifyPaid(b);                                 // ⬇️ NOUVEAU : e-mail au joueur (après le commit)
         } else {
             throw new BusinessException("Paiement non finalisé (statut Stripe : " + intent.getStatus() + ")");
         }
@@ -183,6 +188,7 @@ public class BookingService {
 
         b.setPaymentStatus(PaymentStatus.PAID);
         log.info("Réservation {} payée via Stripe Elements ({})", b.getId(), intent.getId());
+        notifyPaid(b);                                            // ⬇️ NOUVEAU : e-mail au joueur (après le commit)
         return BookingResponse.from(b);
     }
 
@@ -300,12 +306,12 @@ public class BookingService {
     }
 
     // Annulation commune (joueur, coach ou système) + événement
-    // ⬇️ MODIFIÉ — si la réservation était payée, on rembourse le joueur chez Stripe
+    // Si la réservation était payée, on rembourse le joueur chez Stripe
     private void doCancel(Booking b, String by, String reason) {
         b.cancel(by, reason);                                                          // vérifie les règles d'annulation
         slotRepository.findById(b.getSlotId()).ifPresent(s -> s.setBooked(false));   // libère le créneau
 
-        if (b.getPaymentStatus() == PaymentStatus.PAID) {                              // ⬇️ NOUVEAU
+        if (b.getPaymentStatus() == PaymentStatus.PAID) {
             stripe.refund(b.getPaymentId());               // si Stripe échoue → 503 et TOUT est annulé (rollback)
             b.setPaymentStatus(PaymentStatus.REFUNDED);
             log.info("Réservation {} annulée par {} : paiement {} remboursé", b.getId(), by, b.getPaymentId());
@@ -313,6 +319,19 @@ public class BookingService {
 
         publish(CoachingEvents.CANCELLED, new CoachingCancelled(
                 b.getId(), b.getCoachId(), b.getPlayerId(), by, reason, b.getPaymentId(), Instant.now()));
+    }
+
+    // ⬇️ NOUVEAU — prépare l'e-mail de confirmation de paiement (envoyé APRÈS le commit)
+    private void notifyPaid(Booking b) {
+        events.publishEvent(new PaymentConfirmedEvent(
+                b.getId(), claim("email"), claim("preferred_username"),
+                b.getOffer().getTitle(), b.getPrice(), b.getStartAt()));
+    }
+
+    // ⬇️ NOUVEAU — lit une information du jeton Keycloak du joueur connecté (null si absente)
+    private String claim(String name) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return (auth instanceof JwtAuthenticationToken jwt) ? jwt.getToken().getClaimAsString(name) : null;
     }
 
     // Annonce l'événement à Spring ; EventPublisher l'enverra APRÈS le commit

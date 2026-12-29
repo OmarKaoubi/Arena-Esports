@@ -198,6 +198,9 @@ services:
       DB_USERNAME: coaching_svc
       DB_PASSWORD: ${SERVICES_DB_PASSWORD:-esport-dev}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      # e-mail de confirmation de paiement : rien n'est envoyé tant que ces valeurs sont vides (voir .env.example)
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
     depends_on:
       <<: *needs
       config-server: { condition: service_healthy }

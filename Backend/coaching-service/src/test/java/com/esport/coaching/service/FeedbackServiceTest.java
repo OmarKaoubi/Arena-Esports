@@ -142,4 +142,16 @@ class FeedbackServiceTest {
         assertThat(response.totalReviews()).isZero();
         assertThat(response.averageRating()).isNull();
     }
+
+    @Test
+    @DisplayName("compte supprimé : l'avis reste, le nom du joueur disparaît")
+    void anonymize() {
+        Feedback feedback = Feedback.builder().playerId(PLAYER).playerName("player").rating(5).comment("Super coach !").build();
+        when(feedbackRepository.findByPlayerId(PLAYER)).thenReturn(List.of(feedback));
+
+        feedbackService.anonymize(PLAYER);
+
+        assertThat(feedback.getPlayerName()).isNull();
+        assertThat(feedback.getRating()).isEqualTo(5);
+    }
 }

@@ -15,6 +15,8 @@ public interface FeedbackRepository extends JpaRepository<Feedback, Long> {
     // Tous les avis d'un coach, du plus récent au plus ancien
     List<Feedback> findByCoachIdOrderByCreatedAtDesc(String coachId);
 
+    List<Feedback> findByPlayerId(String playerId);
+
     // Note moyenne d'un coach (null s'il n'a aucun avis)
     @Query("SELECT AVG(f.rating) FROM Feedback f WHERE f.coachId = :coachId")
     Double averageRating(@Param("coachId") String coachId);
