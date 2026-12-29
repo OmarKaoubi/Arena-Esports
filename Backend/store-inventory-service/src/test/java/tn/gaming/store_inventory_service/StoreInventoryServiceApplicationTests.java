@@ -79,7 +79,7 @@ class StoreInventoryServiceApplicationTests {
         Request request = Request.create(Request.HttpMethod.PUT, "/", Map.of(), null, null, null);
         when(wallet.debit(eq("pauvre"), anyInt())).thenThrow(new FeignException.BadRequest("", request, null, null));
         when(wallet.debit(eq("panne"), anyInt())).thenThrow(new FeignException.ServiceUnavailable("", request, null, null));
-        buy("pauvre", null, 1).andExpect(status().isBadRequest()).andExpect(status().reason("Solde insuffisant"));
+        buy("pauvre", null, 1).andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("Solde insuffisant"));
         buy("panne", null, 1).andExpect(status().isServiceUnavailable());
         assertThat(inventory.findByPlayerId("pauvre")).isEmpty();
     }

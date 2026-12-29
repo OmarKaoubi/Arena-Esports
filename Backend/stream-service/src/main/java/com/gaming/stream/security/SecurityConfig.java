@@ -28,7 +28,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/replays/*").hasAnyRole("PLAYER", "ADMIN")
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 // The WebSocket token is checked on the STOMP CONNECT frame
-                .requestMatchers("/ws", "/actuator/health/**", "/actuator/info", "/error").permitAll()
+                .requestMatchers("/ws", "/actuator/health/**", "/actuator/info", "/error", "/v3/api-docs/**").permitAll()
                 .anyRequest().denyAll())
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter)));
         return http.build();
