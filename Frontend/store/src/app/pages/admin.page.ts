@@ -11,7 +11,7 @@ import { Picture, shrink } from '../picture';
   selector: 'app-admin',
   imports: [FormsModule, DatePipe, Picture],
   template: `
-    <h2>👑 Admin : gestion des objets</h2>
+    <h2>Gestion de la boutique</h2>
       <div class="card form">
         <h3>{{ editingId() ? 'Modifier' : 'Ajouter' }} un objet</h3>
         <label class="photo" [class.over]="over()" (dragover)="$event.preventDefault(); over.set(true)" (dragleave)="over.set(false)" (drop)="drop($event)">
@@ -29,6 +29,9 @@ import { Picture, shrink } from '../picture';
         <select [(ngModel)]="form.type" aria-label="Type">
           @for (t of typeNames; track t) { <option [value]="t">{{ types[t].label }}</option> }
         </select>
+        @if (api.games().length) {
+          <select [(ngModel)]="form.gameId" aria-label="Jeu"><option [ngValue]="null">Aucun jeu en particulier</option>@for (g of api.games(); track g.id) { <option [ngValue]="g.id">{{ g.name }}</option> }</select>
+        }
         <input [(ngModel)]="form.price" type="number" min="1" placeholder="Prix en coins" aria-label="Prix en coins">
         <label class="check"><input [(ngModel)]="form.available" type="checkbox"> En vente</label>
         <button (click)="save()" [disabled]="saving()">{{ saving() ? 'Envoi…' : editingId() ? 'Enregistrer' : 'Ajouter' }}</button>
@@ -83,7 +86,7 @@ import { Picture, shrink } from '../picture';
   `
 })
 export class AdminPage implements OnDestroy {
-  private api = inject(ApiService);
+  api = inject(ApiService);
   platform = PLATFORM;
   kinds = TRANSACTIONS;
   types = TYPES;
@@ -110,10 +113,10 @@ export class AdminPage implements OnDestroy {
   names = signal<Record<string, string>>({});
   creditMsg = signal('');
 
-  constructor() { this.load(); this.loadWallets(); }
+  constructor() { this.api.loadGames(); this.load(); this.loadWallets(); }
 
   empty(): StoreItem {
-    return { name: '', description: '', type: 'SKIN', price: 100, available: true };
+    return { name: '', description: '', type: 'SKIN', price: 100, available: true, gameId: null };
   }
   load() {
     this.api.getItems().subscribe({ next: d => this.items.set(d), error: e => this.message.set('❌ ' + errorText(e)) });
@@ -174,7 +177,7 @@ export class AdminPage implements OnDestroy {
   }
   removePhoto() {
     this.setPhoto(null);
-    if (this.form.imageUrl) { this.photoRemoved = true; this.form.imageUrl = null; }
+    if (this.form.imageUrl) { this.photoRemoved = true; this.form.imageUrl = null; this.form.artworkUrl = null; }
   }
 
   save() {

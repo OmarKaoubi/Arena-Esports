@@ -38,9 +38,10 @@ public class TournamentController {
     @GetMapping
     public PageResponse<TournamentResponse> findAll(
             @RequestParam(required = false) TournamentStatus status,
+            @RequestParam(required = false) Long gameId,
             @RequestParam(required = false) String q,
             @PageableDefault(size = 12, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
-        return tournamentService.findAll(status, q, pageable);
+        return tournamentService.findAll(status, gameId, q, pageable);
     }
 
     @GetMapping("/{id}")

@@ -7,21 +7,24 @@ import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { Match, Player as PlayerModel, Tournament } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
+import { GamesService } from '../../core/games.service';
+import { Art } from '../../shared/art';
 import { Modal } from '../../shared/modal';
 import { Player } from '../../shared/player';
 import { StatusBadge } from '../../shared/status-badge';
 
 @Component({
   selector: 'app-tournament-detail',
-  imports: [FormsModule, RouterLink, DatePipe, StatusBadge, Modal, Player],
+  imports: [FormsModule, RouterLink, DatePipe, StatusBadge, Modal, Player, Art],
   template: `
     <div class="page">
       <a class="muted small" routerLink="/tournaments">← Tous les tournois</a>
 
       @if (tournament(); as t) {
-        <div class="head card">
+        <div class="head card" [style.--accent]="game()?.accent">
+          <img class="bg" [appArt]="game()?.backgroundUrl" [slug]="game()?.slug" alt="">
           <div>
-            <div class="row"><app-status [status]="t.status" /><span class="muted small">🎮 Jeu #{{ t.gameId }}</span></div>
+            <div class="row"><app-status [status]="t.status" />@if (game(); as g) { <a class="gm" [routerLink]="['/games', g.slug]">{{ g.name }}</a> }</div>
             <h1 style="margin:8px 0 4px">{{ t.name }}</h1>
             <p class="muted" style="margin:0">
               📅 {{ t.startDate ? (t.startDate | date: 'd MMM y, HH:mm') : 'Date à définir' }}
@@ -190,7 +193,9 @@ import { StatusBadge } from '../../shared/status-badge';
   `,
   styles: [`
     .head { display: grid; grid-template-columns: 1fr auto; gap: 18px 30px; margin-top: 14px; align-items: center;
-            background: linear-gradient(120deg, rgba(124,92,255,.2), transparent 70%), rgba(255,255,255,.03); }
+            --accent: var(--violet); position: relative; overflow: hidden; isolation: isolate; padding: 34px 28px 24px; }
+    .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; z-index: -2; } .head::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(8,10,20,.94) 30%, rgba(8,10,20,.55)); }
+    .gm { font-weight: 700; color: color-mix(in srgb, var(--accent) 65%, white); } .gm:hover { text-decoration: underline; }
     .stats { display: flex; gap: 26px; } .stats div { display: flex; flex-direction: column; align-items: center; }
     .stats b { font: 700 32px var(--font-display); line-height: 1; } .stats span { font-size: 12px; color: var(--muted); }
     .actions { grid-column: 1 / -1; } .hint { grid-column: 1 / -1; margin: -6px 0 0; }
@@ -225,7 +230,9 @@ export class TournamentDetail {
   private readonly router = inject(Router);
   readonly auth = inject(AuthService);
 
+  private readonly games = inject(GamesService);
   readonly tournament = signal<Tournament | null>(null);
+  readonly game = computed(() => this.games.get(this.tournament()?.gameId));
   readonly missing = signal(false);
   readonly matches = signal<Match[]>([]);
   readonly participants = signal<PlayerModel[]>([]);

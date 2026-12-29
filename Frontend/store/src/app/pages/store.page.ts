@@ -8,20 +8,27 @@ import { Picture } from '../picture';
   selector: 'app-store',
   imports: [Picture],
   template: `
-    <h2>🎮 Boutique</h2>
-    <p class="hint">Les coins se gagnent en remportant des matchs. Un objet équipé est visible sur ton profil.</p>
+    <h2>Boutique</h2>
+    <p class="hint">Les coins se gagnent en remportant des matchs. Un objet équipé est visible sur ton profil NexusPlay ; il n'a aucune valeur dans le jeu officiel.</p>
     @if (message(); as m) { <p [class]="m.ok ? 'msg' : 'error'" role="status">{{ m.text }}</p> }
-    <div class="filters">
+    <div class="tools"><div class="filters">
       <button [class.secondary]="type()" (click)="type.set('')">Tout</button>
       @for (t of typeNames; track t) {
         <button [class.secondary]="type() !== t" (click)="type.set(t)">{{ types[t].label }}</button>
       }
     </div>
+    @if (gameIds().length && api.games().length) {
+      <select aria-label="Filtrer par jeu" (change)="gameId.set(+$any($event.target).value)">
+        <option value="0">Tous les jeux</option>
+        @for (id of gameIds(); track id) { <option [value]="id">{{ api.gameName(id) }}</option> }
+      </select>
+    }</div>
     <div class="grid">
       @for (item of shown(); track item.id) {
         <div class="card item">
           <app-picture [item]="item" />
           <span class="badge">{{ types[item.type].label }}</span>
+          @if (api.gameName(item.gameId); as game) { <p class="game">{{ game }}</p> }
           <h3>{{ item.name }}</h3>
           <p>{{ item.description }}</p>
           <p class="price">{{ item.price }} coins</p>
@@ -38,19 +45,22 @@ import { Picture } from '../picture';
   `
 })
 export class StorePage {
-  private api = inject(ApiService);
+  api = inject(ApiService);
   auth = inject(AuthService);
   types = TYPES;
   typeNames = Object.keys(TYPES);
   items = signal<StoreItem[]>([]);
   owned = signal<Set<number>>(new Set());
   type = signal('');
-  shown = computed(() => this.items().filter(i => !this.type() || i.type === this.type()));
+  gameId = signal(0);
+  gameIds = computed(() => [...new Set(this.items().map(i => i.gameId).filter((g): g is number => !!g))].sort((a, b) => a - b));
+  shown = computed(() => this.items().filter(i => (!this.type() || i.type === this.type()) && (!this.gameId() || i.gameId === this.gameId())));
   message = signal<{ ok: boolean; text: string } | null>(null);
   loading = signal(true);
   busy = signal(false);
 
   constructor() {
+    this.api.loadGames();
     this.api.getItems().subscribe({
       next: d => { this.items.set(d); this.loading.set(false); },
       error: e => { this.loading.set(false); this.message.set({ ok: false, text: errorText(e) }); }

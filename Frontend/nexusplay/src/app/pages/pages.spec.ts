@@ -1,13 +1,20 @@
+import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
+import { GamesService } from '../core/games.service';
 import { AvatarService } from '../core/avatar.service';
 import { avatarUrl } from '../shared/avatar';
 import { Pagination } from '../shared/pagination';
 import { Player } from '../shared/player';
 import { StatusBadge } from '../shared/status-badge';
+import { Art } from '../shared/art';
+import { rankOf } from '../shared/rank';
+import { blocks } from './article/article';
+import { GameDetail } from './game-detail/game-detail';
+import { Games } from './games/games';
 import { Leaderboard } from './leaderboard/leaderboard';
 import { TournamentDetail } from './tournament-detail/tournament-detail';
 
@@ -18,6 +25,11 @@ function render<T>(type: new () => T, inputs: Record<string, unknown> = {}) {
   f.detectChanges();
   return f;
 }
+
+const GAME = { id: 2, slug: 'valorant', name: 'VALORANT', publisher: 'Riot Games', developer: 'Riot Games', releaseYear: 2020, categories: ['FPS tactique'], teamFormat: '5 contre 5',
+  tagline: 'T', description: 'D', logoUrl: null, coverUrl: null, bannerUrl: null, backgroundUrl: null, accent: '#ff4655', officialUrl: null, active: true, tournaments: 2 };
+const catalogue = { all: signal([GAME, { ...GAME, id: 5, slug: 'fortnite', name: 'Fortnite', categories: ['Battle royale'] }]), active: () => [GAME], get: (id: number) => id === 2 ? GAME : undefined, name: () => 'VALORANT', reload: () => undefined };
+const GAMES = { provide: GamesService, useValue: catalogue };
 
 describe('Éléments communs', () => {
   it('pagination : 5 pages au plus, autour de la page courante', () => {
@@ -65,7 +77,7 @@ describe('Classement', () => {
   it('podium, pourcentage de victoires, et message si personne n’est classé', () => {
     const api = jasmine.createSpyObj('ApiService', ['leaderboard']);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: ApiService, useValue: api }, { provide: AvatarService, useValue: { url: () => 'data:,' } }],
+      providers: [provideRouter([]), GAMES, { provide: ApiService, useValue: api }, { provide: AvatarService, useValue: { url: () => 'data:,' } }],
     });
     const rating = (i: number) => ({ playerId: 'p-' + i, playerName: 'Joueur ' + i, elo: 1100 - i, wins: 2, losses: 1, matchesPlayed: 3 });
     api.leaderboard.and.returnValue(of([1, 2, 3, 4].map(rating)));
@@ -95,7 +107,7 @@ describe('Page d’un tournoi', () => {
   beforeEach(() => {
     api = jasmine.createSpyObj('ApiService', ['tournament', 'matches', 'participants']);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: ApiService, useValue: api }, { provide: AvatarService, useValue: { url: () => 'data:,' } }],
+      providers: [provideRouter([]), GAMES, { provide: ApiService, useValue: api }, { provide: AvatarService, useValue: { url: () => 'data:,' } }],
     });
   });
 
@@ -154,5 +166,48 @@ describe('Page d’un tournoi', () => {
     await f.whenStable();
     f.detectChanges();
     expect(text(f)).toContain("n'existe pas ou a été supprimé");
+  });
+});
+
+describe('Jeux', () => {
+  it('le catalogue se filtre par catégorie et par nom', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), GAMES] });
+    const page = render(Games).componentInstance;
+    expect(page.categories()).toEqual(['Battle royale', 'FPS tactique']);
+    page.category.set('Battle royale');
+    expect(page.shown().map(g => g.name)).toEqual(['Fortnite']);
+    page.category.set(''); page.q.set('valo');
+    expect(page.shown().map(g => g.name)).toEqual(['VALORANT']);
+  });
+
+  it('la fiche d’un jeu classe son contenu, et annonce un jeu inconnu', async () => {
+    const api = jasmine.createSpyObj('ApiService', ['game', 'gameItems', 'leaderboard', 'tournaments', 'articles']);
+    api.game.and.returnValue(of(GAME));
+    api.gameItems.and.returnValue(of([{ id: 1, kind: 'SKIN', name: 'Kuronami' }, { id: 2, kind: 'CHARACTER', name: 'Jett' }]));
+    api.leaderboard.and.returnValue(throwError(() => ({ status: 503 })));     // classement arrêté : la fiche s'affiche quand même
+    api.tournaments.and.returnValue(of({ content: [] }));
+    api.articles.and.returnValue(of({ content: [] }));
+    TestBed.configureTestingModule({ providers: [provideRouter([]), GAMES, { provide: ApiService, useValue: api }] });
+    const f = render(GameDetail, { slug: 'valorant' });
+    await f.whenStable(); f.detectChanges();
+    expect(f.componentInstance.kinds().map(k => k.kind)).toEqual(['CHARACTER', 'SKIN']);
+    expect(text(f)).toContain('Jett');
+    expect(text(f)).not.toContain('Kuronami');
+    api.game.and.returnValue(throwError(() => ({ status: 404 })));
+    f.componentRef.setInput('slug', 'inconnu');
+    await f.whenStable(); f.detectChanges();
+    expect(text(f)).toContain('Jeu introuvable');
+  });
+
+  it('un visuel absent est remplacé par le dessin du jeu, puis par un dessin neutre', () => {
+    @Component({ imports: [Art], template: `<img appArt="data:image/gif;base64,R0lGODlhAQABAAAAACw=" slug="valorant">` }) class Host {}
+    const f = render(Host), img = (f.nativeElement as HTMLElement).querySelector('img')!, seen: string[] = [];
+    for (let i = 0; i < 3; i++) { img.dispatchEvent(new Event('error')); f.detectChanges(); seen.push(new URL(img.src).pathname); }
+    expect(seen).toEqual(['/games/valorant.svg', '/games/default.svg', '/games/default.svg']);
+  });
+
+  it('paliers ELO et mise en forme des articles', () => {
+    expect([1000, 1050, 1300, 400].map(e => rankOf(e).name)).toEqual(['Argent', 'Or', 'Diamant', 'Bronze']);
+    expect(blocks('Intro\n\n## Titre\nTexte')).toEqual([{ title: false, text: 'Intro' }, { title: true, text: 'Titre' }, { title: false, text: 'Texte' }]);
   });
 });

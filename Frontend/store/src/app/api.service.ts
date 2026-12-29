@@ -2,11 +2,18 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { catchError, map, of, tap } from 'rxjs';
 import { API_URL, PLATFORM } from './config';
-import { InventoryItem, Player, StoreItem, Transaction, Wallet } from './models';
+import { Game, InventoryItem, Player, StoreItem, Transaction, Wallet } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private http = inject(HttpClient);
+
+  /** Catalogue des jeux de NexusPlay. Vide quand la boutique tourne seule. */
+  readonly games = signal<Game[]>([]);
+  loadGames() {
+    if (PLATFORM && !this.games().length) this.http.get<Game[]>(`${API_URL}/api/games`).subscribe({ next: g => this.games.set(g), error: () => undefined });
+  }
+  gameName(id: number | null | undefined) { return this.games().find(g => g.id === id)?.name ?? ''; }
 
   /** Solde affiché dans le menu, relu après chaque achat ou remboursement. */
   readonly balance = signal<number | null>(null);

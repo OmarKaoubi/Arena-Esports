@@ -1,6 +1,9 @@
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { keycloak } from './api';
+import '@fontsource-variable/inter/wght.css';
+import '@fontsource/rajdhani/latin-600.css';
+import '@fontsource/rajdhani/latin-700.css';
 import './style.css';
 
 const root = createRoot(document.getElementById('root'));

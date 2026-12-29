@@ -22,6 +22,9 @@ import { config } from './core/config';
         <a routerLink="/dashboard" routerLinkActive="on">
           <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3zm0 8h8v-6H3zm10 0h8V11h-8zm0-18v6h8V3z"/></svg>Dashboard
         </a>
+        <a routerLink="/games" routerLinkActive="on">
+          <svg viewBox="0 0 24 24"><path d="M7 6h10a5 5 0 0 1 4.9 6l-1.1 5a3 3 0 0 1-5.3 1.1L14 16h-4l-1.5 2.1A3 3 0 0 1 3.200 17l-1.100-5A5 5 0 0 1 7 6m0 3v2H5v2h2v2h2v-2h2v-2H9V9zm9 0a1.300 1.300 0 1 0 0 2.600A1.300 1.300 0 0 0 16 9m2 3a1.300 1.300 0 1 0 0 2.600A1.300 1.300 0 0 0 18 12"/></svg>Jeux
+        </a>
         <a routerLink="/tournaments" routerLinkActive="on">
           <svg viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5a2 2 0 0 0-2 2v1c0 2.5 1.9 4.6 4.4 4.9A5 5 0 0 0 11 15.9V19H8v2h8v-2h-3v-3.1a5 5 0 0 0 3.6-2C19.1 12.6 21 10.5 21 8V7a2 2 0 0 0-2-2M5 8V7h2v3.8A3 3 0 0 1 5 8m14 0a3 3 0 0 1-2 2.8V7h2z"/></svg>Tournois
         </a>
@@ -33,6 +36,9 @@ import { config } from './core/config';
         </a>
         <a routerLink="/players" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: true }">
           <svg viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3m-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3m0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13m8 0c-.3 0-.6 0-1 .1a4.2 4.2 0 0 1 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5"/></svg>Joueurs
+        </a>
+        <a routerLink="/news" routerLinkActive="on">
+          <svg viewBox="0 0 24 24"><path d="M4 4h13v14a2 2 0 0 0 2 2H5a3 3 0 0 1-3-3V6a2 2 0 0 1 2-2m2 3v4h9V7zm0 6v2h9v-2zm13-5h3v10a2 2 0 0 1-3 0z"/></svg>Actualités et guides
         </a>
         @if (auth.isAdmin()) {
           <a routerLink="/admin/users" routerLinkActive="on">
@@ -114,7 +120,13 @@ import { config } from './core/config';
       </section>
     }
 
-    <main><router-outlet /></main>
+    <main>
+      <div class="view"><router-outlet /></div>
+      <footer>
+        <p><b>NexusPlay</b> est un projet universitaire à but non lucratif. Les noms, logos et visuels des jeux appartiennent à leurs éditeurs respectifs et servent uniquement à les identifier. NexusPlay n'est ni affilié à ces éditeurs, ni approuvé par eux.</p>
+        <p>NexusPlay was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</p>
+      </footer>
+    </main>
 
     <div class="toasts">
       @for (t of toast.toasts(); track t.id) {
@@ -124,13 +136,13 @@ import { config } from './core/config';
   `,
   styles: [`
     :host { display: grid; grid-template-columns: 252px 1fr; min-height: 100vh; }
-    .side { position: sticky; top: 0; height: 100vh; padding: 22px 16px; display: flex; flex-direction: column; gap: 26px;
+    .side { position: sticky; top: 0; height: 100vh; padding: 22px 16px; display: flex; flex-direction: column; gap: 20px;
             background: rgba(8, 10, 20, .72); backdrop-filter: blur(14px); border-right: 1px solid var(--line); }
     .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px; }
     .brand span { font: 700 24px var(--font-display); letter-spacing: 2px; line-height: 1; display: flex; flex-direction: column; }
     .brand small { font: 500 10px Inter, sans-serif; letter-spacing: 1.4px; color: var(--muted); text-transform: uppercase; margin-top: 4px; }
-    nav { display: flex; flex-direction: column; gap: 4px; }
-    nav a { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 12px; color: var(--muted); font-weight: 600; transition: all .18s; }
+    nav { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; scrollbar-width: thin; min-height: 0; margin: 0 -8px; padding: 0 8px; }
+    nav a { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-radius: 12px; color: var(--muted); font-weight: 600; transition: all .18s; }
     nav .sep { margin: 14px 14px 4px; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
     nav a svg { width: 20px; height: 20px; fill: currentColor; }
     nav a:hover { color: var(--text); background: var(--surface); }
@@ -158,7 +170,8 @@ import { config } from './core/config';
     .np .item.unread { background: rgba(124,92,255,.12); box-shadow: inset 3px 0 0 var(--violet, #7c5cff); }
     .np .item span { color: var(--muted); font-size: 13px; line-height: 1.35; } .np .item small { color: var(--muted); font-size: 11px; }
     .np .none { padding: 26px 18px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.5; }
-    main { min-width: 0; }
+    main { min-width: 0; display: flex; flex-direction: column; } .view { flex: 1; }
+    footer { padding: 22px 34px 30px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; } footer p { max-width: 92ch; margin: 0 0 6px; }
     .toasts { position: fixed; right: 22px; bottom: 22px; display: flex; flex-direction: column; gap: 10px; z-index: 100; }
     .t { background: #12152b; border: 1px solid var(--line); border-left: 4px solid var(--green); padding: 12px 18px; border-radius: 12px; box-shadow: var(--shadow); max-width: 360px; animation: slide .3s ease; font-weight: 500; }
     .t.err { border-left-color: var(--pink); }
@@ -166,7 +179,7 @@ import { config } from './core/config';
     @media (max-width: 900px) {
       :host { grid-template-columns: 1fr; }
       .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 12px; gap: 10px; }
-      nav { flex-direction: row; flex-wrap: wrap; order: 3; width: 100%; } nav a { padding: 8px 12px; }
+      nav { flex-direction: row; order: 3; width: 100%; margin: 0; padding: 0 0 4px; overflow-x: auto; } nav a { padding: 8px 12px; white-space: nowrap; } nav .sep { display: none; } footer { padding: 18px 16px 24px; }
       .me { margin: 0 0 0 auto; } .who { display: none; } .page { padding: 20px 14px 50px; }
       .np { left: 10px; right: 10px; width: auto; bottom: 10px; }
     }

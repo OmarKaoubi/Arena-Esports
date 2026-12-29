@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { of, switchMap } from 'rxjs';
 import {
   GAMES, ORGANIZATIONS, REGIONS, Opening, OpeningRequest,
-  errorMessage, gameName, organizationName,
+  errorMessage, gameArt, gameName, organizationName,
 } from '../../models';
 import { canRecruit, config, manages, myId } from '../../auth';
 import { PlatformService, Tournament } from '../../platform.service';
@@ -44,7 +44,7 @@ function emptyForm(): OfferForm {
   template: `
     <div class="page-head">
       <div>
-        <h1 class="page-title">Offres d'emploi</h1>
+        <h1 class="page-title">Offres de recrutement</h1>
         <p class="page-sub">{{ canCreate ? 'Créer, modifier, fermer et supprimer les offres de recrutement.' : 'Les équipes recrutent : choisis une offre et postule.' }}</p>
       </div>
       <div class="admin">👤 {{ who() }}</div>
@@ -66,8 +66,8 @@ function emptyForm(): OfferForm {
         </select>
         <select [ngModel]="fStatus()" (ngModelChange)="fStatus.set($event)">
           <option value="">Tous les statuts</option>
-          <option value="OPEN">OPEN</option>
-          <option value="CLOSED">CLOSED</option>
+          <option value="OPEN">Ouvertes</option>
+          <option value="CLOSED">Fermées</option>
         </select>
         <select [ngModel]="fOrg()" (ngModelChange)="fOrg.set($event)">
           <option value="">Toutes les organisations</option>
@@ -88,14 +88,14 @@ function emptyForm(): OfferForm {
             <tr>
               <td><strong>{{ o.title }}</strong>@if (o.recruiterId; as r) { <div class="by">par <a [href]="platform.profile(r)">{{ platform.name(r) }}</a></div> }
                 @if (o.description) { <details class="desc"><summary>Description</summary>{{ o.description }}</details> }</td>
-              <td>{{ game(o.gameId) }}</td>
+              <td><span class="gm">@if (cover(o.gameId); as src) { <img [src]="src" alt=""> }{{ game(o.gameId) }}</span></td>
               <td>{{ org(o.organizationId) }}</td>
               <td>{{ o.requiredRole }}</td>
               <td>{{ o.minElo }}</td>
               <td>{{ o.region }}</td>
               <td>{{ o.deadline }}</td>
               <td>
-                <span class="badge" [class.badge-green]="o.status === 'OPEN'" [class.badge-red]="o.status === 'CLOSED'">{{ o.status }}</span>
+                <span class="badge" [class.badge-green]="o.status === 'OPEN'" [class.badge-red]="o.status === 'CLOSED'">{{ o.status === 'OPEN' ? 'Ouverte' : 'Fermée' }}</span>
               </td>
               <td>
                 <div class="actions">
@@ -217,6 +217,7 @@ export class OffersComponent implements OnInit {
   private tournaments: Tournament[] = [];
 
   games = GAMES;
+  cover = (id: number) => gameArt(id, 'coverUrl', config.sites?.tournaments);
   orgs = ORGANIZATIONS;
   regions = REGIONS;
   game = gameName;

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { config } from './config';
 import { SILENT } from './interceptors';
-import { AdminUser, CoachingOffer, EquippedItem, LiveStream, NotificationPage, Match, MatchForm, MatchStatus, Me, Page, Player, PlayerProfile, ProfileForm, Rating, Stats, Tournament, TournamentForm, TournamentStatus, UserStatus } from './models';
+import { AdminUser, Article, ArticleForm, ArticleKind, CoachingOffer, EquippedItem, Game, GameItem, LiveStream, NotificationPage, Match, MatchForm, MatchStatus, Me, Page, Player, PlayerProfile, ProfileForm, Rating, Stats, Tournament, TournamentForm, TournamentStatus, UserStatus } from './models';
 
 function params(o: Record<string, string | number | null | undefined>): HttpParams {
   let p = new HttpParams();
@@ -39,8 +39,20 @@ export class ApiService {
   }
   player(id: string) { return this.http.get<PlayerProfile>(`${this.base}/players/${id}`); }
 
+  // ----- jeux, actualités et guides -----
+  games() { return this.http.get<Game[]>(`${this.base}/games`); }
+  game(slug: string) { return this.http.get<Game>(`${this.base}/games/${encodeURIComponent(slug)}`); }
+  gameItems(id: number) { return this.http.get<GameItem[]>(`${this.base}/games/${id}/items`); }
+  updateGame(g: Game) { return this.http.put<Game>(`${this.base}/games/${g.id}`, { ...g, categories: g.categories.join(',') }); }
+  articles(o: { kind?: ArticleKind | ''; gameId?: number | null; page?: number; size?: number }): Observable<Page<Article>> {
+    return this.http.get<Page<Article>>(`${this.base}/articles`, { params: params(o) });
+  }
+  article(id: number) { return this.http.get<Article>(`${this.base}/articles/${id}`); }
+  createArticle(f: ArticleForm) { return this.http.post<Article>(`${this.base}/articles`, f); }
+  deleteArticle(id: number) { return this.http.delete<void>(`${this.base}/articles/${id}`); }
+
   // ----- tournois -----
-  tournaments(o: { status?: TournamentStatus | ''; q?: string; page?: number; size?: number }): Observable<Page<Tournament>> {
+  tournaments(o: { status?: TournamentStatus | ''; gameId?: number | null; q?: string; page?: number; size?: number }): Observable<Page<Tournament>> {
     return this.http.get<Page<Tournament>>(`${this.base}/tournaments`, { params: params(o) });
   }
   tournament(id: number) { return this.http.get<Tournament>(`${this.base}/tournaments/${id}`); }

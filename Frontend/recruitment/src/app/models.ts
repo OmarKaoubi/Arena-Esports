@@ -71,23 +71,31 @@ export interface PlayerStats {
   elo?: number;
 }
 
-// Listes fixes en attendant les autres microservices (jeux : remplaçables dans config.json ; organisations)
-export const GAMES: { id: number; name: string }[] = [
+export interface Game { id: number; name: string; coverUrl?: string | null; backgroundUrl?: string | null; slug?: string }
+
+// Jeux : catalogue de NexusPlay (auth.ts), sinon cette liste. Organisations : liste fixe.
+export const GAMES: Game[] = [
   { id: 1, name: 'League of Legends' },
   { id: 2, name: 'Valorant' },
   { id: 3, name: 'CS2' },
 ];
 
 export const ORGANIZATIONS = [
-  { id: 1, name: 'Team Alpha' },
-  { id: 2, name: 'Gaming Corp' },
-  { id: 3, name: 'ProTeam' },
+  { id: 1, name: 'Carthage Eagles' },
+  { id: 2, name: 'Sahel Gaming' },
+  { id: 3, name: 'Medina Esports' },
 ];
 
 export const REGIONS = ['Europe', 'Afrique', 'Amérique du Nord', 'Asie'];
 
 export function gameName(id: number): string {
   return GAMES.find((g) => g.id === id)?.name ?? 'Jeu #' + id;
+}
+
+/** Visuel servi par NexusPlay : jaquette ou fond du jeu. */
+export function gameArt(id: number, kind: 'coverUrl' | 'backgroundUrl', site: string | undefined): string | null {
+  const g = GAMES.find((x) => x.id === id);
+  return site && g?.slug ? site + (g[kind] ?? `/games/${g.slug}.svg`) : null;
 }
 
 export function organizationName(id: number): string {

@@ -20,6 +20,7 @@
       @for (g of games(); track g.code) {
         <button type="button" class="game-tile" [class.selected]="game() === g.code" [attr.aria-pressed]="game() === g.code"
                 (click)="set({ game: game() === g.code ? null : g.code })">
+          @if (art.of(g.name); as src) { <img [src]="src" alt="" /> }
           <b>{{ g.name }}</b>
           <small>{{ g.streams }} live, {{ g.viewers }} watching</small>
         </button>

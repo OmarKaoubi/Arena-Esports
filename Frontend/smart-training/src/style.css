@@ -1,7 +1,4 @@
-body { margin: 0; background: #0b0d18; color: #eef0ff; font: 15px/1.5 system-ui, sans-serif; }
-.wrap { max-width: 1000px; margin: 0 auto; padding: 24px; }
-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-h1 { font-size: 24px; }
+body { margin: 0; background: #0a0c18; color: #eef0ff; font: 15px/1.5 'Inter Variable', system-ui, sans-serif; }
 section, article { background: #141830; border: 1px solid #262b4d; border-radius: 14px; padding: 16px; margin: 12px 0; }
 article { background: #10132a; margin: 0; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
@@ -19,5 +16,20 @@ button { background: #7c5cff; color: #fff; border: 0; border-radius: 10px; paddi
 th, td { text-align: left; padding: 8px; border-bottom: 1px solid #262b4d; } th { color: #9ba0c4; font-size: 12px; }
 .win { color: #19e68c; } .loss { color: #ff7a95; }
 button.link { background: none; padding: 0; color: inherit; text-decoration: underline; }
-a { color: #22d3ee; } header nav { display: flex; gap: 14px; margin-right: auto; }
+a { color: #22d3ee; }
 .streams { list-style: none; padding: 0; margin: 0; } .live { background: #ff3d71; border-radius: 6px; padding: 2px 8px; font-size: 11px; }
+
+h1, h2, h3, .brand, .score, .kpis b { font-family: Rajdhani, 'Inter Variable', sans-serif; } h1 { font-size: 40px; line-height: 1.05; margin: 0; } h2 { font-size: 26px; margin: 30px 0 12px; } h3 { font-size: 20px; margin: 0 0 8px; } .kpis b { font-size: 30px; line-height: 1.1; } .score { font-size: 22px; }
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 100vh; }
+aside { position: sticky; top: 0; height: 100vh; box-sizing: border-box; padding: 22px 16px; display: flex; flex-direction: column; gap: 24px; background: #0d0f20; border-right: 1px solid #262b4d; }
+.brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 22px; letter-spacing: 1.5px; line-height: 1; color: inherit; text-decoration: none; } .brand small { display: block; margin-top: 4px; font: 500 11px 'Inter Variable', sans-serif; letter-spacing: 1.4px; color: #9ba0c4; }
+aside nav { display: flex; flex-direction: column; gap: 4px; } aside nav a { padding: 10px 14px; border-radius: 12px; color: #9ba0c4; text-decoration: none; font-weight: 600; } aside nav a:hover { background: #141830; color: #eef0ff; } aside nav a.on { color: #fff; background: linear-gradient(135deg, #7c5cff59, #22d3ee2e); }
+.me { margin-top: auto; display: flex; flex-direction: column; gap: 10px; } button.ghost { background: #262b4d; }
+main { max-width: 1180px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 28px 34px 50px; }
+.banner { position: relative; isolation: isolate; overflow: hidden; min-height: 230px; display: flex; align-items: flex-end; padding: 30px; border-radius: 18px; border: 1px solid #262b4d; background: linear-gradient(120deg, #2a2468, #0f1b2e); box-sizing: border-box; }
+.banner img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; z-index: -2; } .banner::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(10,12,24,.92), rgba(10,12,24,.35)); } .banner p { margin: 8px 0 0; color: #c9cce6; }
+.gamecard { overflow: hidden; border-top: 3px solid var(--accent, #7c5cff); } .shot { display: block; width: calc(100% + 32px); height: 110px; object-fit: cover; margin: -16px -16px 14px; } .gamecard p { margin: 4px 0; } .gamecard button { margin-top: 12px; }
+.gm { display: inline-flex; align-items: center; gap: 8px; } .gm img { width: 22px; height: 28px; object-fit: cover; border-radius: 4px; }
+.legal { margin-top: 40px; padding-top: 16px; border-top: 1px solid #262b4d; color: #9ba0c4; font-size: 12px; }
+:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }
+@media (max-width: 860px) { .layout { grid-template-columns: 1fr; } aside { position: static; height: auto; flex-flow: row wrap; align-items: center; gap: 12px; padding: 12px 14px; } aside nav { order: 3; flex-direction: row; overflow-x: auto; width: 100%; } aside nav a { white-space: nowrap; padding: 8px 12px; } .me { margin: 0 0 0 auto; flex-direction: row; align-items: center; } main { padding: 18px 14px 40px; } h1 { font-size: 30px; } }

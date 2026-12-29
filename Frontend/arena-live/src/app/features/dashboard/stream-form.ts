@@ -3,6 +3,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Platform, StreamRequest, StreamResponse } from '../../models/api.models';
 import { toGameCode } from '../../shared/format';
+import { GameArt } from '../../shared/game-art';
 
 const trimmed = (min: number) => (c: AbstractControl<string>): ValidationErrors | null =>
   c.value.trim().length >= min ? null : { short: true };
@@ -17,7 +18,7 @@ const trimmed = (min: number) => (c: AbstractControl<string>): ValidationErrors 
       <label>Description <textarea formControlName="description" rows="4" maxlength="1000"></textarea></label>
       <label>Game <input formControlName="gameName" maxlength="100" list="games" /></label>
       <datalist id="games">
-        @for (g of suggestions; track g) { <option [value]="g"></option> }
+        @for (g of suggestions(); track g) { <option [value]="g"></option> }
       </datalist>
       @if (bad('gameName')) { <p class="field-error">Enter a game name with at least one letter or digit.</p> }
       <fieldset class="mode">
@@ -56,7 +57,9 @@ export class StreamForm implements OnInit {
   /** Tells the page around the form which guide to show. */
   readonly nativeMode = output<boolean>();
 
-  protected readonly suggestions = ['Valorant', 'League of Legends', 'Counter-Strike 2', 'Fortnite', 'Rocket League', 'Dota 2', 'EA SPORTS FC'];
+  private readonly fallbackGames = ['Valorant', 'League of Legends', 'Counter-Strike 2', 'Fortnite', 'Rocket League', 'Dota 2', 'EA SPORTS FC'];
+  private readonly catalogue = inject(GameArt);
+  protected readonly suggestions = computed(() => (this.catalogue.names().length ? this.catalogue.names() : this.fallbackGames));
   protected readonly locked = computed(() => !!this.initial() && this.initial()!.status !== 'CREATED');
 
   protected readonly form = inject(FormBuilder).nonNullable.group({

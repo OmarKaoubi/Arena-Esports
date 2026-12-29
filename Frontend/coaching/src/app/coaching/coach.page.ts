@@ -3,6 +3,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CoachingService, errorMessage } from './coaching.service';
 import { Booking, Offer, Slot } from './coaching.models';
+import { LEVELS } from './levels';
 import { auth } from '../auth/keycloak';
 import { PlatformService } from './platform.service';
 
@@ -81,7 +82,7 @@ import { PlatformService } from './platform.service';
               <div class="sub">{{ o.description }}</div>
             </div>
             <div style="text-align: right">
-              <span class="tag">{{ o.level }}</span>
+              <span class="tag">{{ levels[o.level] ?? o.level }}</span>
               <div class="sub">{{ o.durationMinutes }} min · <strong>{{ o.price }} €</strong></div>
             </div>
           </div>
@@ -142,10 +143,14 @@ import { PlatformService } from './platform.service';
           <label>Titre <input name="title" [(ngModel)]="offer.title" required /></label>
           <label>Description <input name="description" [(ngModel)]="offer.description" /></label>
           <div class="two-cols">
-            <label>Jeu (id) <input name="gameId" type="number" [(ngModel)]="offer.gameId" /></label>
+            <label>Jeu
+              @if (platform.games().length) {
+                <select name="gameId" [(ngModel)]="offer.gameId">@for (g of platform.games(); track g.id) { <option [ngValue]="g.id">{{ g.name }}</option> }</select>
+              } @else { <input name="gameId" type="number" [(ngModel)]="offer.gameId" /> }
+            </label>
             <label>Niveau
               <select name="level" [(ngModel)]="offer.level">
-                <option>BEGINNER</option><option>INTERMEDIATE</option><option>ADVANCED</option>
+                <option value="BEGINNER">Débutant</option><option value="INTERMEDIATE">Intermédiaire</option><option value="ADVANCED">Avancé</option>
               </select>
             </label>
             <label>Prix (€) <input name="price" type="number" step="0.01" [(ngModel)]="offer.price" /></label>
@@ -189,6 +194,7 @@ export class CoachPage {
   protected readonly showOfferForm = signal(false);
   protected readonly showSlotForm = signal(false);
 
+  protected readonly levels = LEVELS;
   protected offer = { title: '', description: '', gameId: 1, level: 'INTERMEDIATE', price: 30, durationMinutes: 60 };
   protected slot = { startAt: '', endAt: '' };
 

@@ -30,9 +30,9 @@ public interface TournamentRepository extends JpaRepository<Tournament, Long> {
             + "and t.startDate > :from and t.startDate <= :to")
     List<Tournament> findUpcoming(TournamentStatus status, LocalDateTime from, LocalDateTime to);
 
-    @Query("select t from Tournament t where (:status is null or t.status = :status) "
+    @Query("select t from Tournament t where (:status is null or t.status = :status) and (:gameId is null or t.gameId = :gameId) "
             + "and (:q is null or lower(t.name) like lower(concat('%', :q, '%')))")
-    Page<Tournament> search(TournamentStatus status, String q, Pageable pageable);
+    Page<Tournament> search(TournamentStatus status, Long gameId, String q, Pageable pageable);
 
     /**
      * Incrémente la version du tournoi à chaque inscription / génération de bracket : deux opérations concurrentes

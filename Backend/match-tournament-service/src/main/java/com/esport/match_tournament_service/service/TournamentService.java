@@ -55,9 +55,9 @@ public class TournamentService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<TournamentResponse> findAll(TournamentStatus status, String q, Pageable pageable) {
+    public PageResponse<TournamentResponse> findAll(TournamentStatus status, Long gameId, String q, Pageable pageable) {
         String query = (q == null || q.isBlank()) ? null : q.trim();
-        Page<Tournament> page = tournamentRepository.search(status, query, pageable);
+        Page<Tournament> page = tournamentRepository.search(status, gameId, query, pageable);
         List<Long> ids = page.getContent().stream().map(Tournament::getId).toList();
 
         Map<Long, Long> counts = new HashMap<>();

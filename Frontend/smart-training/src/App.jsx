@@ -1,10 +1,20 @@
 import { useEffect, useState } from 'react';
-import { api, keycloak, sites } from './api';
+import { api, keycloak, loadGames, sites } from './api';
 
-const gameName = id => `Jeu ${id}`;
+/** Rempli une fois au démarrage ; App se redessine à l'arrivée du catalogue. */
+let games = [];
+const game = id => games.find(g => g.id === id);
+const gameName = id => game(id)?.name ?? `Jeu ${id}`;
+const art = (id, kind) => { const g = game(id); return g && sites.tournaments + (g[kind] ?? `/games/${g.slug}.svg`); };
+const Art = ({ id, kind, className }) => {
+  const src = art(id, kind);
+  return src ? <img key={src} src={src} className={className} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = 'none'; }} /> : null;
+};
 
 export default function App() {
   const me = keycloak.authenticated ? keycloak.tokenParsed : null;
+  const [, setReady] = useState(false);
+  useEffect(() => { loadGames().then(g => { games = g; setReady(true); }); }, []);
   const [query, setQuery] = useState('');
   const [found, setFound] = useState([]);
   const [playerId, setPlayerId] = useState(new URLSearchParams(location.search).get('player') ?? me?.sub ?? '');
@@ -43,13 +53,27 @@ export default function App() {
     .then(p => setPlans(list => [p, ...list])).catch(e => setError(e.message));
 
   return (
-    <div className="wrap">
-      <header>
-        <h1>Smart Training &amp; Matching</h1>
-        <nav><a href={sites.tournaments}>Tournois</a> <a href={sites.stream}>Arena Live</a> <a href={sites.coaching}>Coaching</a> <a href={sites.store}>Boutique</a> <a href={sites.recruitment}>Recrutement</a></nav>
-        {me
-          ? <span>{me.name ?? me.preferred_username} <button onClick={() => keycloak.logout()}>Déconnexion</button></span>
-          : <button onClick={() => keycloak.login()}>Se connecter</button>}
+    <div className="layout">
+      <aside>
+        <a className="brand" href="/">
+          <svg viewBox="0 0 64 64" width="40" height="40" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7c5cff" /><stop offset="1" stopColor="#22d3ee" /></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#lg)" /><path d="M32 12 50 50h-8l-3-8H25l-3 8h-8z M28 34h8l-4-11z" fill="#080a14" /></svg>
+          <span>NEXUSPLAY<small>SMART TRAINING</small></span>
+        </a>
+        <nav aria-label="Autres services">
+          <a className="on" href="/">Mon entraînement</a>
+          <a href={sites.tournaments}>Tournois et matchs</a><a href={sites.stream}>Arena Live</a><a href={sites.coaching}>Coaching</a><a href={sites.store}>Boutique</a><a href={sites.recruitment}>Recrutement</a>
+        </nav>
+        <div className="me">{me
+          ? <><b>{me.name ?? me.preferred_username}</b><button className="ghost" onClick={() => keycloak.logout()}>Déconnexion</button></>
+          : <button onClick={() => keycloak.login()}>Se connecter</button>}</div>
+      </aside>
+      <main>
+      <header className="banner">
+        {stats?.games[0] && <Art id={stats.games[0].gameId} kind="backgroundUrl" />}
+        <div>
+          <h1>{stats ? stats.displayName : 'Analyse ton jeu, progresse plus vite'}</h1>
+          <p>{stats ? `Statistiques calculées sur ses matchs NexusPlay, plan d'entraînement et équipes compatibles.` : 'Statistiques, plan d’entraînement personnalisé et équipes compatibles, à partir de tes vrais matchs.'}</p>
+        </div>
       </header>
 
       <section>
@@ -63,7 +87,6 @@ export default function App() {
       {!playerId && <p className="muted">Connectez-vous ou cherchez un joueur.</p>}
 
       {stats && <>
-        <h2>{stats.displayName}</h2>
         <section>
           <p className="muted"><a href={`${sites.tournaments}/players/${stats.playerId}`}>@{stats.username}</a> · membre depuis le {new Date(stats.memberSince).toLocaleDateString('fr-FR')}</p>
           {stats.bio && <p>{stats.bio}</p>}
@@ -87,8 +110,9 @@ export default function App() {
         {stats.games.length === 0 && <p className="muted">Aucun match classé : jouez d'abord un match.</p>}
         <div className="grid">
           {stats.games.map(g => (
-            <section key={g.gameId}>
-              <h3>{gameName(g.gameId)} · ELO {g.elo}</h3>
+            <section key={g.gameId} className="gamecard" style={{ '--accent': game(g.gameId)?.accent }}>
+              <Art id={g.gameId} kind="bannerUrl" className="shot" />
+              <h3>{gameName(g.gameId)} <b className="score">{g.elo} ELO</b></h3>
               <p>{g.wins} V / {g.losses} D ({g.winRate} %)</p>
               <p>Forme : {g.recentForm.join(' ') || '—'}</p>
               <p>Classement : {g.rank ? `${g.rank}${g.rank === 1 ? 'er' : 'e'} sur ${g.rankedPlayers}` : '—'}</p>
@@ -121,7 +145,7 @@ export default function App() {
                     <td className={m.won ? 'win' : 'loss'}>{m.won ? 'Victoire' : 'Défaite'}</td>
                     <td><button className="link" onClick={() => setPlayerId(m.opponentId)}>{m.opponent}</button></td>
                     <td>{m.score} – {m.opponentScore}</td>
-                    <td>{gameName(m.gameId)}</td>
+                    <td><span className="gm"><Art id={m.gameId} kind="coverUrl" />{gameName(m.gameId)}</span></td>
                     <td>{m.tournament}</td>
                   </tr>
                 ))}
@@ -149,6 +173,9 @@ export default function App() {
           </div>
         </>}
       </>}
+      <footer className="legal">Projet universitaire à but non lucratif. Les noms et visuels des jeux appartiennent à leurs éditeurs, qui n'approuvent ni ne parrainent ce projet.
+        NexusPlay was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</footer>
+      </main>
     </div>
   );
 }

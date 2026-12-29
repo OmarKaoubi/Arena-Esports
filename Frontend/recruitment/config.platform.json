@@ -11,9 +11,45 @@
     "store": "http://localhost:4500"
   },
   "games": [
-    { "id": 1, "name": "Jeu #1" },
-    { "id": 2, "name": "Jeu #2" },
-    { "id": 3, "name": "Jeu #3" },
-    { "id": 4, "name": "Jeu #4" }
+    {
+      "id": 1,
+      "name": "League of Legends"
+    },
+    {
+      "id": 2,
+      "name": "VALORANT"
+    },
+    {
+      "id": 3,
+      "name": "Counter-Strike 2"
+    },
+    {
+      "id": 4,
+      "name": "Rocket League"
+    },
+    {
+      "id": 5,
+      "name": "Fortnite"
+    },
+    {
+      "id": 6,
+      "name": "Call of Duty"
+    },
+    {
+      "id": 7,
+      "name": "Grand Theft Auto V"
+    },
+    {
+      "id": 8,
+      "name": "EA SPORTS FC 26"
+    },
+    {
+      "id": 9,
+      "name": "Dota 2"
+    },
+    {
+      "id": 10,
+      "name": "Rainbow Six Siege"
+    }
   ]
 }

@@ -53,6 +53,7 @@ export interface Tournament {
 export interface Match {
   id: number;
   tournamentId: number | null;
+  tournamentName: string | null;
   gameId: number;
   firstPlayerId: string;
   firstPlayerName: string;
@@ -139,6 +140,7 @@ export interface EquippedItem {
   name: string;
   description: string;
   type: 'SKIN' | 'BADGE' | 'EMOTE' | 'AVATAR_FRAME';
+  imageUrl: string | null;
 }
 
 /** Offre du microservice Coaching. coachId = identifiant du joueur (même compte Keycloak). */
@@ -153,4 +155,54 @@ export interface CoachingOffer {
 export interface NotificationPage {
   unread: number;
   items: AppNotification[];
+}
+
+export interface Game {
+  id: number;
+  slug: string;
+  name: string;
+  publisher: string;
+  developer: string;
+  releaseYear: number;
+  categories: string[];
+  teamFormat: string;
+  tagline: string;
+  description: string;
+  logoUrl: string | null;
+  coverUrl: string | null;
+  bannerUrl: string | null;
+  backgroundUrl: string | null;
+  accent: string;
+  officialUrl: string | null;
+  /** Faux : retiré du catalogue, plus de nouveau tournoi. */
+  active: boolean;
+  tournaments: number;
+}
+
+export type GameItemKind = 'CHARACTER' | 'SKIN' | 'MAP' | 'VEHICLE' | 'MODE' | 'TEAM';
+
+export interface GameItem {
+  id: number;
+  kind: GameItemKind;
+  name: string;
+  subtitle: string | null;
+  description: string | null;
+  imageUrl: string | null;
+}
+
+export type ArticleKind = 'NEWS' | 'GUIDE';
+
+export interface ArticleForm {
+  kind: ArticleKind;
+  gameId: number | null;
+  title: string;
+  summary: string;
+  body: string;
+  sourceName: string;
+  sourceUrl: string | null;
+}
+
+export interface Article extends ArticleForm {
+  id: number;
+  publishedAt: string;
 }

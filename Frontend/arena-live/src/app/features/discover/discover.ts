@@ -5,6 +5,7 @@ import { timer } from 'rxjs';
 import { errorMessage } from '../../core/errors';
 import { StreamStatus, StreamSummary } from '../../models/api.models';
 import { StreamApi } from '../../services/stream.api';
+import { GameArt } from '../../shared/game-art';
 import { StreamCard } from '../../shared/stream-card';
 import { Thumbnail } from '../../shared/thumbnail';
 import { EmptyState, LoadError, Skeletons, ViewerCounter } from '../../shared/ui';
@@ -19,6 +20,7 @@ interface Game { code: string; name: string; streams: number; viewers: number; }
 export class Discover {
   private readonly api = inject(StreamApi);
   private readonly router = inject(Router);
+  protected readonly art = inject(GameArt);
 
   readonly q = input<string>();
   readonly game = input<string>();

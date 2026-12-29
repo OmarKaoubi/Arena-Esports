@@ -11,7 +11,8 @@
   width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center;
   background: var(--gradient); color: #0a0c18; font: 700 28px 'Rajdhani', sans-serif;
 }
-.brand-name { font: 700 24px 'Rajdhani', sans-serif; letter-spacing: 3px; }
+.brand { text-decoration: none; color: inherit; }
+.brand-name { font: 700 24px 'Rajdhani', sans-serif; letter-spacing: 2px; }
 .brand-sub { color: var(--muted); font-size: 11px; letter-spacing: 2px; }
 
 .menu {
@@ -58,3 +59,6 @@
   .user-card { padding: 8px 12px; } .user-card .avatar { width: 34px; height: 34px; font-size: 15px; }
   .content { padding: 20px 14px; }
 }
+
+.legal { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; max-width: 95ch; }
+.nx { flex: none; }

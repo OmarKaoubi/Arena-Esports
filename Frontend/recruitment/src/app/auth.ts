@@ -1,5 +1,5 @@
 import Keycloak from 'keycloak-js';
-import { GAMES } from './models';
+import { GAMES, Game } from './models';
 
 export interface Sites { tournaments: string; stream: string; training: string; coaching: string; store: string }
 
@@ -13,7 +13,7 @@ interface Config {
   clientId: string;
   /** Les autres sites de la plateforme complète (même compte) ; null quand le recrutement tourne seul. */
   sites: Sites | null;
-  games: { id: number; name: string }[];
+  games: Game[];
 }
 
 /**
@@ -44,6 +44,11 @@ export async function loadConfig(): Promise<void> {
     }
   } catch {
     // pas de config.json : mode libre par défaut
+  }
+  if (config.sites) {
+    // catalogue de NexusPlay ; s'il ne répond pas, la liste de secours suffit pour consulter les offres
+    const games = await fetch(`${config.apiUrl}/games`, { signal: AbortSignal.timeout(4000) }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (Array.isArray(games) && games.length) config.games = games;
   }
   GAMES.splice(0, GAMES.length, ...config.games);
   keycloak = new Keycloak({ url: config.keycloakUrl, realm: 'esport', clientId: config.clientId });

@@ -8,6 +8,10 @@ const adminOnly = () => inject(AuthService).isAdmin() || inject(Router).parseUrl
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
   { path: 'dashboard', title: 'Dashboard · NexusPlay', loadComponent: () => import('./pages/dashboard/dashboard').then(m => m.Dashboard) },
+  { path: 'games', title: 'Jeux · NexusPlay', loadComponent: () => import('./pages/games/games').then(m => m.Games) },
+  { path: 'games/:slug', title: 'Jeu · NexusPlay', loadComponent: () => import('./pages/game-detail/game-detail').then(m => m.GameDetail) },
+  { path: 'news', title: 'Actualités et guides · NexusPlay', loadComponent: () => import('./pages/news/news').then(m => m.News) },
+  { path: 'news/:id', title: 'Article · NexusPlay', loadComponent: () => import('./pages/article/article').then(m => m.ArticlePage) },
   { path: 'tournaments', title: 'Tournois · NexusPlay', loadComponent: () => import('./pages/tournaments/tournaments').then(m => m.Tournaments) },
   { path: 'tournaments/:id', title: 'Tournoi · NexusPlay', loadComponent: () => import('./pages/tournament-detail/tournament-detail').then(m => m.TournamentDetail) },
   { path: 'matches', title: 'Matchs · NexusPlay', loadComponent: () => import('./pages/matches/matches').then(m => m.Matches) },

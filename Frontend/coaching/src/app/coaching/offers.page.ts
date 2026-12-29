@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CoachingService, errorMessage } from './coaching.service';
 import { Offer, Slot } from './coaching.models';
+import { LEVELS } from './levels';
 import { auth } from '../auth/keycloak';
 import { PlatformService } from './platform.service';
 
@@ -10,12 +11,12 @@ import { PlatformService } from './platform.service';
   selector: 'app-offers',
   imports: [DatePipe, RouterLink],
   template: `
-    <section class="hero">
+    <section class="hero art">
+      @if (heroGame(); as id) { @if (platform.art(id); as src) { <img [src]="src" (error)="platform.artFailed($event, id)" alt=""> } }
       <div>
-        <span class="eyebrow">● SAISON 2026</span>
-        <h1>Bienvenue, <span class="accent">{{ displayName() }}</span></h1>
+        <h1>Progresse avec un coach</h1>
         @if (platform.sites) {
-          <p>Trouve un coach pour ton jeu, réserve un créneau et règle ta séance en ligne.
+          <p>{{ displayName() }}, choisis ton jeu, réserve un créneau et règle ta séance en ligne.
              Tu es prévenu dans NexusPlay dès que le coach confirme.</p>
         } @else {
           <p>Trouve un coach, réserve un créneau et paie en ligne. Chaque réservation vérifie ton
@@ -28,7 +29,6 @@ import { PlatformService } from './platform.service';
           @if (!auth.isLoggedIn()) { <button class="btn" (click)="auth.login()">Connexion</button> }
         </div>
       </div>
-      <div class="hero-logo"><span>E</span></div>
     </section>
 
     <div class="stats">
@@ -45,21 +45,28 @@ import { PlatformService } from './platform.service';
     @if (message()) { <div class="alert success">{{ message() }} <a routerLink="/mes-reservations">Voir mes réservations →</a></div> }
     @if (error()) { <div class="alert error">❌ {{ error() }}</div> }
 
-    <div class="section-title" id="offres"><h2>🎯 Offres de coaching</h2></div>
-    @if (coachId || gameId) {
-      <p class="muted">{{ coachId ? 'Offres de ' + (platform.name(coachId) || 'ce coach') : 'Offres pour le jeu ' + gameId }} · <a class="accent" href="/">Voir toutes les offres</a></p>
+    <div class="section-title" id="offres"><h2>Offres de coaching</h2></div>
+    @if (coachId) {
+      <p class="muted">Offres de {{ platform.name(coachId) || 'ce coach' }} · <a class="accent" href="/">Voir toutes les offres</a></p>
+    }
+    @if (platform.games().length && gameIds().length > 1) {
+      <div class="choices" role="group" aria-label="Filtrer par jeu">
+        <button [class.on]="!gameId()" (click)="gameId.set(null)">Tous les jeux</button>
+        @for (id of gameIds(); track id) { <button [class.on]="gameId() === id" (click)="gameId.set(id)">{{ platform.gameName(id) }}</button> }
+      </div>
     }
     <div class="grid">
       @for (o of shown(); track o.id) {
-        <div class="card">
-          <h3>{{ o.title }}</h3>
-          @if (platform.sites) {
-            <p class="muted">🎮 Jeu {{ o.gameId }}
-              @if (platform.name(o.coachId); as coach) { · 🧑‍🏫 <a class="accent" [href]="platform.profile(o.coachId)">{{ coach }}</a> }</p>
-          }
-          <p class="muted">{{ o.description }}</p>
-          <p><span class="tag">{{ o.level }}</span> &nbsp;⏱️ {{ o.durationMinutes }} min · <strong>{{ o.price }} €</strong></p>
-          <button class="btn primary" (click)="choose(o)">Voir les créneaux</button>
+        <div class="card offer" [style.--accent-game]="platform.game(o.gameId)?.accent">
+          @if (platform.art(o.gameId); as src) { <img class="shot" [src]="src" (error)="platform.artFailed($event, o.gameId)" alt="" loading="lazy"> }
+          <div class="body">
+            @if (platform.sites) { <span class="game">{{ platform.gameName(o.gameId) }}</span> }
+            <h3>{{ o.title }}</h3>
+            @if (platform.name(o.coachId); as coach) { <p class="muted">Avec <a [href]="platform.profile(o.coachId)">{{ coach }}</a></p> }
+            <p class="muted">{{ o.description }}</p>
+            <div class="meta"><strong>{{ o.price }} €</strong> <span class="tag">{{ levels[o.level] ?? o.level }}</span> {{ o.durationMinutes }} min</div>
+            <button class="btn primary" (click)="choose(o)">Voir les créneaux</button>
+          </div>
         </div>
       } @empty {
         <p class="muted">Aucune offre pour le moment (un coach doit en créer une dans « Espace coach »).</p>
@@ -68,7 +75,7 @@ import { PlatformService } from './platform.service';
 
     @if (selected(); as o) {
       <div class="card">
-        <h2>📅 Créneaux libres — {{ o.title }}</h2>
+        <h2>Créneaux libres : {{ o.title }}</h2>
         @for (s of slots(); track s.id) {
           <div class="row">
             <span>{{ s.startAt | date: 'EEEE dd/MM/yyyy HH:mm' }} → {{ s.endAt | date: 'HH:mm' }}</span>
@@ -102,9 +109,12 @@ export class OffersPage {
   // Lien venant d'un autre site : /?coach=<id> (profil NexusPlay) ou /?jeu=<n> (Smart Training)
   private readonly query = new URLSearchParams(location.search);
   protected readonly coachId = this.query.get('coach');
-  protected readonly gameId = Number(this.query.get('jeu')) || null;
+  protected readonly gameId = signal<number | null>(Number(this.query.get('jeu')) || null);
+  protected readonly levels = LEVELS;
+  protected readonly gameIds = computed(() => [...new Set(this.offers().map((o) => o.gameId))].sort((a, b) => a - b));
+  protected readonly heroGame = computed(() => this.gameId() ?? this.offers()[0]?.gameId ?? this.platform.games()[0]?.id);
   protected readonly shown = computed(() => this.offers().filter((o) =>
-    (!this.coachId || o.coachId === this.coachId) && (!this.gameId || o.gameId === this.gameId)));
+    (!this.coachId || o.coachId === this.coachId) && (!this.gameId() || o.gameId === this.gameId())));
 
   // Statistiques calculées automatiquement à partir des offres
   protected readonly coachCount = computed(() => new Set(this.offers().map((o) => o.coachId)).size);

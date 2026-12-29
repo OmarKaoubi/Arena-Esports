@@ -5,6 +5,9 @@ export const keycloak = new Keycloak({ url: 'http://localhost:8180', realm: 'esp
 /** Les autres sites de la plateforme (même compte Keycloak). */
 export const sites = { tournaments: 'http://localhost:4200', stream: 'http://localhost:4300', coaching: 'http://localhost:4400', store: 'http://localhost:4500', recruitment: 'http://localhost:4600' };
 
+/** Catalogue des jeux de NexusPlay ; vide s'il ne répond pas : les pages affichent alors « Jeu 1 ». */
+export const loadGames = () => fetch('http://localhost:8090/api/games').then(r => (r.ok ? r.json() : [])).catch(() => []);
+
 /** Tous les appels passent par l'API Gateway, qui trouve le service dans Eureka. */
 const API = 'http://localhost:8090/api/training';
 

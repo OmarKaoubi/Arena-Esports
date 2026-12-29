@@ -4,12 +4,13 @@ import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { Match, MatchStatus } from '../../core/models';
 import { Pagination } from '../../shared/pagination';
+import { GameTag } from '../../shared/game-tag';
 import { Player } from '../../shared/player';
 import { StatusBadge } from '../../shared/status-badge';
 
 @Component({
   selector: 'app-matches',
-  imports: [RouterLink, StatusBadge, Pagination, Player],
+  imports: [RouterLink, StatusBadge, Pagination, Player, GameTag],
   template: `
     <div class="page">
       <div class="page-head"><div><h1>Matchs</h1><p>Tous les matchs de la plateforme, du plus récent au plus ancien.</p></div></div>
@@ -20,16 +21,16 @@ import { StatusBadge } from '../../shared/status-badge';
 
       <div class="card" style="padding:6px 8px">
         <table>
-          <thead><tr><th>#</th><th>Joueur 1</th><th style="text-align:center">Score</th><th>Joueur 2</th><th>Round</th><th>Tournoi</th><th>Statut</th></tr></thead>
+          <thead><tr><th>Jeu</th><th>Joueur 1</th><th style="text-align:center">Score</th><th>Joueur 2</th><th>Tour</th><th>Tournoi</th><th>Statut</th></tr></thead>
           <tbody>
             @for (m of items(); track m.id) {
               <tr>
-                <td class="muted">#{{ m.id }}</td>
+                <td><app-game [id]="m.gameId" /></td>
                 <td><app-player [id]="m.firstPlayerId" [name]="m.firstPlayerName" [size]="28" [link]="true" /> @if (m.winnerId === m.firstPlayerId) { <span class="crown">👑</span> }</td>
                 <td class="score">{{ m.firstPlayerScore ?? '–' }} <span class="muted">:</span> {{ m.secondPlayerScore ?? '–' }}</td>
                 <td><app-player [id]="m.secondPlayerId" [name]="m.secondPlayerName" [size]="28" [link]="true" /> @if (m.winnerId === m.secondPlayerId) { <span class="crown">👑</span> }</td>
                 <td>{{ m.round ? 'R' + m.round : '—' }}</td>
-                <td>@if (m.tournamentId) { <a class="lnk" [routerLink]="['/tournaments', m.tournamentId]">Tournoi #{{ m.tournamentId }}</a> } @else { <span class="muted">Match libre</span> }</td>
+                <td>@if (m.tournamentId) { <a class="lnk" [routerLink]="['/tournaments', m.tournamentId]">{{ m.tournamentName }}</a> } @else { <span class="muted">Match libre</span> }</td>
                 <td><app-status [status]="m.status" /></td>
               </tr>
             } @empty {

@@ -30,6 +30,9 @@
               }
             ],
             "styles": [
+              "node_modules/@fontsource-variable/inter/wght.css",
+              "node_modules/@fontsource/rajdhani/latin-600.css",
+              "node_modules/@fontsource/rajdhani/latin-700.css",
               "src/styles.scss"
             ]
           },
@@ -38,12 +41,12 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
+                  "maximumWarning": "650kB",
                   "maximumError": "1MB"
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
+                  "maximumWarning": "6kB",
                   "maximumError": "8kB"
                 }
               ],
@@ -96,6 +99,6 @@
     }
   },
   "cli": {
-    "analytics": "23925225-5aee-46d9-9b46-3cd89e0ba072"
+    "analytics": false
   }
 }

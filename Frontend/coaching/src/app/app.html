@@ -1,13 +1,13 @@
 <div class="layout">
   <!-- ============ Barre latérale ============ -->
   <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-logo">E</div>
+    <a class="brand" routerLink="/">
+      <svg class="nx" viewBox="0 0 64 64" width="42" height="42" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#lg)"/><path d="M32 12 50 50h-8l-3-8H25l-3 8h-8z M28 34h8l-4-11z" fill="#080a14"/></svg>
       <div>
-        <div class="brand-name">ESPORT</div>
-        <div class="brand-sub">COACHING PLATFORM</div>
+        <div class="brand-name">NEXUSPLAY</div>
+        <div class="brand-sub">COACHING</div>
       </div>
-    </div>
+    </a>
 
     <nav class="menu">
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
@@ -46,5 +46,7 @@
   <!-- ============ Contenu ============ -->
   <main class="content">
     <router-outlet />
+    <footer class="legal">Projet universitaire à but non lucratif. Les noms et visuels des jeux appartiennent à leurs éditeurs, qui n'approuvent ni ne parrainent ce projet.
+      NexusPlay was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project.</footer>
   </main>
 </div>

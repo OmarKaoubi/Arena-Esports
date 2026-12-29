@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
@@ -8,20 +8,25 @@ import { AvatarService, toAvatarBlob } from '../../core/avatar.service';
 import { config } from '../../core/config';
 import { EquippedItem, LiveStream, Match, PlayerProfile, ProfileForm } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
+import { GamesService } from '../../core/games.service';
+import { Art } from '../../shared/art';
+import { GameTag } from '../../shared/game-tag';
 import { Modal } from '../../shared/modal';
+import { Rank } from '../../shared/rank';
 import { Pagination } from '../../shared/pagination';
 import { Player } from '../../shared/player';
 import { StatusBadge } from '../../shared/status-badge';
 
 @Component({
   selector: 'app-player-detail',
-  imports: [RouterLink, DatePipe, FormsModule, Pagination, Player, StatusBadge, Modal],
+  imports: [RouterLink, DatePipe, FormsModule, Pagination, Player, StatusBadge, Modal, Art, GameTag, Rank],
   template: `
     <div class="page">
       <a class="muted small" routerLink="/players">← Tous les joueurs</a>
 
       @if (profile(); as p) {
-        <div class="card head">
+        <div class="card head" [style.--accent]="mainGame()?.accent">
+          <img class="bg" [appArt]="mainGame()?.backgroundUrl" [slug]="mainGame()?.slug" alt="">
           <app-player [id]="p.id" [name]="p.displayName" [size]="92" [label]="false" />
           <div>
             <h1>{{ p.displayName }} @if (p.id === auth.playerId()) { <span class="me">C'est toi</span> }</h1>
@@ -29,7 +34,7 @@ import { StatusBadge } from '../../shared/status-badge';
             @if (p.bio) { <p class="bio">{{ p.bio }}</p> }
             @if (equipped().length) {
               <div class="row gear" aria-label="Objets équipés">
-                @for (i of equipped(); track i.id) { <span [title]="i.description">{{ gearIcon[i.type] }} {{ i.name }}</span> }
+                @for (i of equipped(); track i.id) { <span [title]="i.description">@if (picture(i); as src) { <img [src]="src" alt=""> }{{ i.name }}</span> }
               </div>
             }
             <div class="row" style="margin-top:10px">
@@ -55,9 +60,9 @@ import { StatusBadge } from '../../shared/status-badge';
         <h2 style="margin:28px 0 14px">Classement par jeu</h2>
         <div class="grid cols-4">
           @for (r of p.ratings; track r.gameId) {
-            <div class="card rt">
-              <span class="muted small">🎮 Jeu #{{ r.gameId }}</span>
-              <b class="elo">{{ r.elo }}</b>
+            <div class="card rt" [style.--accent]="games.get(r.gameId)?.accent">
+              <app-game [id]="r.gameId" />
+              <div class="row spread"><b class="elo">{{ r.elo }}</b><app-rank [elo]="r.elo" /></div>
               <div class="bar"><i [style.width.%]="winRate(r)"></i></div>
               <span class="small"><span style="color:var(--green)">{{ r.wins }} V</span> · <span style="color:var(--pink)">{{ r.losses }} D</span> · {{ winRate(r) }}% de victoires</span>
             </div>
@@ -67,15 +72,15 @@ import { StatusBadge } from '../../shared/status-badge';
         <h2 style="margin:28px 0 14px">Historique des matchs</h2>
         <div class="card" style="padding:6px 8px">
           <table>
-            <thead><tr><th>#</th><th>Adversaire</th><th style="text-align:center">Score</th><th>Résultat</th><th>Tournoi</th><th>Statut</th></tr></thead>
+            <thead><tr><th>Jeu</th><th>Adversaire</th><th style="text-align:center">Score</th><th>Résultat</th><th>Tournoi</th><th>Statut</th></tr></thead>
             <tbody>
               @for (m of matches(); track m.id) {
                 <tr>
-                  <td class="muted">#{{ m.id }}</td>
+                  <td><app-game [id]="m.gameId" /></td>
                   <td><app-player [id]="opp(m, p.id).id" [name]="opp(m, p.id).name" [size]="28" [link]="true" /></td>
                   <td class="sc">{{ mine(m, p.id) }} <span class="muted">:</span> {{ theirs(m, p.id) }}</td>
                   <td>@if (m.status === 'FINISHED') { <span [class]="m.winnerId === p.id ? 'w' : 'l'">{{ m.winnerId === p.id ? 'Victoire' : 'Défaite' }}</span> } @else { <span class="muted">—</span> }</td>
-                  <td>@if (m.tournamentId) { <a class="lnk" [routerLink]="['/tournaments', m.tournamentId]">Tournoi #{{ m.tournamentId }}</a> } @else { <span class="muted">Libre</span> }</td>
+                  <td>@if (m.tournamentId) { <a class="lnk" [routerLink]="['/tournaments', m.tournamentId]">{{ m.tournamentName }}</a> } @else { <span class="muted">Libre</span> }</td>
                   <td><app-status [status]="m.status" /></td>
                 </tr>
               } @empty { <tr><td colspan="6"><div class="empty" style="border:0">Aucun match joué.</div></td></tr> }
@@ -130,7 +135,8 @@ import { StatusBadge } from '../../shared/status-badge';
     </div>
   `,
   styles: [`
-    .head { display: flex; align-items: center; gap: 24px; margin-top: 14px; flex-wrap: wrap; background: linear-gradient(120deg, rgba(124,92,255,.2), transparent 70%), rgba(255,255,255,.03); }
+    .head { --accent: var(--violet); position: relative; overflow: hidden; isolation: isolate; padding: 30px 28px; display: flex; align-items: center; gap: 24px; margin-top: 14px; flex-wrap: wrap; }
+    .head > .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; z-index: -2; } .head::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(8,10,20,.94) 35%, rgba(8,10,20,.62)); }
     .picker { display: flex; flex-direction: column; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
     .cur { display: flex; align-items: center; gap: 16px; } .acts { display: flex; flex-direction: column; gap: 6px; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -141,10 +147,10 @@ import { StatusBadge } from '../../shared/status-badge';
     .bio { margin: 10px 0 0; max-width: 520px; color: var(--text); white-space: pre-line; }
     .head h1 { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .me { font: 800 10px Inter, sans-serif; letter-spacing: .8px; text-transform: uppercase; color: var(--cyan); background: rgba(34,211,238,.14); padding: 3px 9px; border-radius: 6px; }
-    .gear { margin-top: 10px; } .gear span { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 8px; color: #facc15; background: rgba(250,204,21,.12); }
+    .gear { margin-top: 10px; } .gear img { width: 26px; height: 26px; object-fit: contain; } .gear span { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 8px; color: #facc15; background: rgba(250,204,21,.12); }
     .stats { display: flex; gap: 28px; margin-left: auto; } .stats div { display: flex; flex-direction: column; align-items: center; }
     .stats b { font: 700 32px var(--font-display); line-height: 1; } .stats span { font-size: 12px; color: var(--muted); }
-    .rt { display: flex; flex-direction: column; gap: 10px; } .elo { font: 700 44px var(--font-display); line-height: 1; color: var(--cyan); }
+    .rt { --accent: var(--violet); border-top: 3px solid var(--accent); display: flex; flex-direction: column; gap: 10px; } .elo { font: 700 44px var(--font-display); line-height: 1; color: var(--cyan); }
     .sc { font: 700 20px var(--font-display); white-space: nowrap; } .w { color: var(--green); font-weight: 700; } .l { color: var(--pink); font-weight: 700; }
     .lnk { color: var(--cyan); font-weight: 600; } .lnk:hover { text-decoration: underline; }
   `],
@@ -167,7 +173,14 @@ export class PlayerDetail {
   readonly offers = signal(0);
   /** Objets de la boutique équipés par ce joueur. */
   readonly equipped = signal<EquippedItem[]>([]);
-  readonly gearIcon = { SKIN: '🎨', BADGE: '🏅', EMOTE: '💃', AVATAR_FRAME: '🖼️' };
+  readonly games = inject(GamesService);
+  /** Jeu le mieux classé : il habille le haut du profil. */
+  readonly mainGame = computed(() => {
+    const best = [...(this.profile()?.ratings ?? [])].sort((a, b) => b.elo - a.elo)[0];
+    return this.games.get(best?.gameId);
+  });
+  /** Photo envoyée à la boutique, ou visuel du catalogue des jeux. */
+  picture(i: EquippedItem) { return i.imageUrl?.startsWith('/api/') ? config.apiUrl.replace(/\/api$/, '') + i.imageUrl : i.imageUrl; }
   readonly sites = config.sites;
   readonly matches = signal<Match[]>([]);
   readonly page = signal(0);

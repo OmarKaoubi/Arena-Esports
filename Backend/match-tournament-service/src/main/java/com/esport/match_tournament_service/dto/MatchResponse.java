@@ -9,6 +9,7 @@ import java.util.Map;
 public record MatchResponse(
         Long id,
         Long tournamentId,
+        String tournamentName,
         Long gameId,
         String firstPlayerId,
         String firstPlayerName,
@@ -25,6 +26,7 @@ public record MatchResponse(
         return new MatchResponse(
                 m.getId(),
                 m.getTournament() == null ? null : m.getTournament().getId(),
+                m.getTournament() == null ? null : m.getTournament().getName(),
                 m.getGameId(),
                 m.getFirstPlayerId(), names.getOrDefault(m.getFirstPlayerId(), m.getFirstPlayerId()),
                 m.getSecondPlayerId(), names.getOrDefault(m.getSecondPlayerId(), m.getSecondPlayerId()),

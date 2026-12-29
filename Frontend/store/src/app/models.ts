@@ -7,7 +7,13 @@ export interface StoreItem {
   available: boolean;
   /** Adresse de la photo, null tant qu'il n'y en a pas. Calculée par le service. */
   imageUrl?: string | null;
+  /** Jeu du catalogue NexusPlay auquel l'objet est lié. */
+  gameId?: number | null;
+  /** Visuel du catalogue des jeux, utilisé tant qu'aucune photo n'est envoyée. */
+  artworkUrl?: string | null;
 }
+
+export interface Game { id: number; name: string; backgroundUrl: string | null }
 
 export interface InventoryItem {
   id: number;

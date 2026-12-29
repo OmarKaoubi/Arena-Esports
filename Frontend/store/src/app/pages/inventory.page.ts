@@ -10,7 +10,7 @@ import { Picture } from '../picture';
   selector: 'app-inventory',
   imports: [DatePipe, Picture],
   template: `
-    <h2>🎒 Mon inventaire</h2>
+    <h2>Mon inventaire</h2>
     <p class="hint">Un seul objet équipé par type.
       @if (sites) { Tes objets équipés sont visibles sur <a [href]="sites.tournaments + '/players/' + auth.playerId()">ton profil</a>. }</p>
     @if (message(); as m) { <p [class]="m.ok ? 'msg' : 'error'" role="status">{{ m.text }}</p> }

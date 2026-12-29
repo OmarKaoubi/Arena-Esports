@@ -2,19 +2,17 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { forkJoin, of } from 'rxjs';
 import { canRecruit, config, loggedIn } from '../../auth';
 import { PlatformService } from '../../platform.service';
-import { Application, Opening, errorMessage, gameName, organizationName } from '../../models';
+import { Application, Opening, errorMessage, gameArt, gameName, organizationName } from '../../models';
 import { RecruitmentService } from '../../recruitment.service';
 
 @Component({
   selector: 'app-dashboard',
   template: `
-    <div class="page-head">
-      <div>
-        <h1 class="page-title">Dashboard</h1>
-        <p class="page-sub">Bienvenue sur la plateforme de recrutement e-sport !</p>
-      </div>
-      <div class="admin">👤 {{ who() }}</div>
-    </div>
+    <header class="banner">
+      @if (art(latest()[0]?.gameId ?? 1, 'backgroundUrl'); as src) { <img [src]="src" alt=""> }
+      <h1>Rejoins une équipe</h1>
+      <p>{{ who() }}, les organisations recrutent par jeu, par rôle et par niveau. Ton classement ELO NexusPlay accompagne ta candidature.</p>
+    </header>
 
     @if (error()) {
       <div class="error-box">{{ error() }}</div>
@@ -23,11 +21,11 @@ import { RecruitmentService } from '../../recruitment.service';
     <div class="cards">
       <div class="card c-purple">
         <div class="ico">💼</div>
-        <div><div class="num">{{ totalOffers() }}</div><div class="lbl">Total Offres</div></div>
+        <div><div class="num">{{ totalOffers() }}</div><div class="lbl">Offres publiées</div></div>
       </div>
       <div class="card c-green">
         <div class="ico">✅</div>
-        <div><div class="num">{{ openOffers() }}</div><div class="lbl">Offres Ouvertes</div></div>
+        <div><div class="num">{{ openOffers() }}</div><div class="lbl">Offres ouvertes</div></div>
       </div>
       <div class="card c-blue">
         <div class="ico">👥</div>
@@ -49,13 +47,13 @@ import { RecruitmentService } from '../../recruitment.service';
           @for (o of latest(); track o.id) {
             <tr>
               <td><strong>{{ o.title }}</strong></td>
-              <td>{{ game(o.gameId) }}</td>
+              <td><span class="gm">@if (art(o.gameId, 'coverUrl'); as src) { <img [src]="src" alt=""> }{{ game(o.gameId) }}</span></td>
               <td>{{ org(o.organizationId) }}</td>
               <td>{{ o.requiredRole }}</td>
               <td>{{ o.minElo }}</td>
               <td>{{ o.region }}</td>
               <td>
-                <span class="badge" [class.badge-green]="o.status === 'OPEN'" [class.badge-red]="o.status === 'CLOSED'">{{ o.status }}</span>
+                <span class="badge" [class.badge-green]="o.status === 'OPEN'" [class.badge-red]="o.status === 'CLOSED'">{{ o.status === 'OPEN' ? 'Ouverte' : 'Fermée' }}</span>
               </td>
             </tr>
           } @empty {
@@ -96,6 +94,7 @@ export class DashboardComponent implements OnInit {
   latest = computed(() => [...this.openings()].reverse().slice(0, 5));
 
   game = gameName;
+  art = (id: number, kind: 'coverUrl' | 'backgroundUrl') => gameArt(id, kind, config.sites?.tournaments);
   org = organizationName;
 
   ngOnInit(): void {
