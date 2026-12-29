@@ -147,10 +147,10 @@ import { config } from './core/config';
     nav a svg { width: 20px; height: 20px; fill: currentColor; }
     nav a:hover { color: var(--text); background: var(--surface); }
     nav a.on { color: #fff; background: linear-gradient(135deg, rgba(124,92,255,.35), rgba(34,211,238,.18)); box-shadow: inset 0 0 0 1px rgba(124,92,255,.5); }
-    .me { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+    .me { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
     .av { width: 38px; height: 38px; border-radius: 50%; background: var(--grad); display: grid; place-items: center; font-weight: 800; color: #fff; text-transform: uppercase; flex: none; font-size: 14px; position: relative; overflow: hidden; }
     .av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    .who { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+    .who { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 calc(100% - 48px); }
     .who b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
     .role { font-size: 10px; font-weight: 800; letter-spacing: 1px; width: fit-content; padding: 1px 8px; border-radius: 6px; background: var(--surface-2); color: var(--muted); }
     .role.ADMIN { color: #ff7a45; background: rgba(255,122,69,.14); } .role.ORGANIZER { color: #22d3ee; background: rgba(34,211,238,.14); } .role.PLAYER { color: #19e68c; background: rgba(25,230,140,.12); }
@@ -177,10 +177,10 @@ import { config } from './core/config';
     .t.err { border-left-color: var(--pink); }
     @keyframes slide { from { transform: translateX(40px); opacity: 0; } }
     @media (max-width: 900px) {
-      :host { grid-template-columns: 1fr; }
+      :host { grid-template-columns: minmax(0, 1fr); }
       .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 12px; gap: 10px; }
       nav { flex-direction: row; order: 3; width: 100%; margin: 0; padding: 0 0 4px; overflow-x: auto; } nav a { padding: 8px 12px; white-space: nowrap; } nav .sep { display: none; } footer { padding: 18px 16px 24px; }
-      .me { margin: 0 0 0 auto; } .who { display: none; } .page { padding: 20px 14px 50px; }
+      .me { margin: 0 0 0 auto; flex-wrap: nowrap; } .who { display: none; } .page { padding: 20px 14px 50px; }
       .np { left: 10px; right: 10px; width: auto; bottom: 10px; }
     }
   `],

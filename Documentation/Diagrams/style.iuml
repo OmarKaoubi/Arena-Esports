@@ -1,0 +1,23 @@
+!pragma layout smetana
+skinparam {
+  DefaultFontName "Segoe UI"
+  DefaultFontSize 13
+  Shadowing false
+  RoundCorner 10
+  ArrowColor #3b3f63
+  ArrowFontColor #2a2d4a
+  NoteBackgroundColor #fff8e1
+  NoteBorderColor #e0b400
+  SequenceGroupBackgroundColor #ede9ff
+  SequenceDividerBackgroundColor #6d4bff
+  SequenceDividerFontColor #ffffff
+  SequenceDividerBorderColor #6d4bff
+  ParticipantBackgroundColor #f1f0ff
+  ParticipantBorderColor #6d4bff
+  ActorBackgroundColor #d8f7fd
+  ActorBorderColor #0891b2
+  DatabaseBackgroundColor #e8f7ee
+  DatabaseBorderColor #15803d
+  QueueBackgroundColor #fff0e0
+  QueueBorderColor #d97706
+}

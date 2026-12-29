@@ -1,0 +1,32 @@
+@startuml 05-securite
+!include style.iuml
+title Sécurité : 401, 403 et accès autorisé
+actor Client as U
+participant "Keycloak" as K
+participant "API Gateway" as G
+participant "match-tournament" as M
+
+== Sans jeton ==
+U -> G : POST /api/tournaments
+G --> U : <color:#c81e4a>**401** application/problem+json
+note right of G : La requête n'atteint aucun microservice
+
+== Jeton valide, mauvais rôle ==
+U -> K : player
+K --> U : JWT, rôle PLAYER
+U -> G : POST /api/tournaments + Bearer
+G -> M : jeton valide
+M --> U : <color:#c81e4a>**403** application/problem+json
+note right of M : Défense en profondeur : le service\nrevérifie le jeton et le rôle
+
+== Bon rôle ==
+U -> K : organizer
+K --> U : JWT, rôles ORGANIZER et PLAYER
+U -> G : POST /api/tournaments + Bearer
+G -> M
+M --> U : <color:#15803d>**201** + tournoi créé
+
+== Chemin interne ==
+U -> G : PUT /wallet-service/internal/wallets/... + Bearer
+G --> U : <color:#c81e4a>**403** : /internal/** n'est jamais routé
+@enduml

@@ -1,0 +1,37 @@
+@startuml 04-stream-direct
+!include style.iuml
+title Microservice avancé partagé : diffusion en direct (stream-service)
+actor "Yacine\n(diffuseur)" as P
+actor "Spectateur" as V
+participant "Arena Live" as W
+participant "API Gateway" as G
+participant "stream-service" as S
+database "PostgreSQL" as D
+database "Redis" as R
+participant "MediaMTX" as X
+queue "RabbitMQ" as Q
+participant "match-\ntournament" as M
+
+P -> W : Nouveau direct « League of Legends »
+W -> G : POST /api/streams + Bearer
+G -> S : lb://stream-service
+S -> D : direct CREATED, empreinte SHA-256 de la clé
+S --> W : 201 + clé de diffusion (montrée une seule fois)
+P -> X : OBS : RTMP live/{id}?key=...
+X -> S : /internal/mediamtx/auth (secret interne)
+S --> X : 200 seulement si la clé est celle de ce direct
+X -> S : /internal/mediamtx/events (en ligne)
+S -> D : LIVE + événement (outbox)
+S ->> Q : stream.started
+Q ->> M : notifications « Yacine est en direct »
+V -> W : Ouvre le direct
+W -> G : WebSocket /ws (STOMP)
+G -> S : lb:ws://stream-service
+S -> R : spectateurs + 1
+S --> W : nombre de spectateurs et chat en temps réel
+X --> W : vidéo WebRTC (HLS en secours)
+P -> X : arrêt d'OBS
+X -> S : hors ligne
+S -> D : ENDED, durée, rediffusion
+S ->> Q : stream.ended
+@enduml

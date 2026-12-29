@@ -1,4 +1,4 @@
-*
-!nginx.conf
-!dist/nexusplay/browser
-!dist/nexusplay/browser/**
+node_modules
+dist
+.angular
+public/games/official

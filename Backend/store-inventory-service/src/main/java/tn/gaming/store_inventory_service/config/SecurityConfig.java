@@ -30,7 +30,7 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()   // garder le vrai code d'erreur
                         // Ouvert à tous
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**",
-                                "/h2-console/**", "/actuator/**").permitAll()
+                                "/h2-console/**", "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/store/items/**", "/api/inventory/player/*/equipped").permitAll()
                         // ADMIN : gérer le catalogue
                         .requestMatchers(HttpMethod.POST, "/api/store/items/**").hasRole("ADMIN")

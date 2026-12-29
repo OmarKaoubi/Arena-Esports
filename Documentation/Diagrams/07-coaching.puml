@@ -1,0 +1,32 @@
+@startuml 07-coaching
+!include style.iuml
+title Réservation d'une séance de coaching
+actor "Joueur" as P
+actor "Coach" as H
+participant "API Gateway" as G
+participant "coaching" as C
+participant "recruitment" as E
+participant "wallet" as V
+participant "Stripe\n(simulé sans clé)" as S
+queue "RabbitMQ" as Q
+participant "match-\ntournament" as M
+
+P -> G : POST /api/coaching/bookings
+G -> C
+C -> E : OpenFeign : membre d'une organisation ?
+E --> C : réduction éventuelle (repli : aucune)
+C -> V : OpenFeign : solde
+V --> C : 409 si moins de 10 coins par euro
+C -> S : PaymentIntent
+C ->> Q : coaching.booked
+Q ->> M : notification du coach
+C --> P : 201 PENDING
+P -> C : POST /bookings/{id}/pay
+C --> P : 200 PAID
+H -> C : PATCH /bookings/{id}/confirm
+C ->> Q : coaching.confirmed
+Q ->> M : notification du joueur
+H -> C : PATCH /bookings/{id}/complete
+C ->> Q : coaching.completed
+P -> C : POST /bookings/{id}/feedback
+@enduml

@@ -1,2 +1,4 @@
-*
-!target/*-SNAPSHOT.jar
+target/
+.idea/
+*.iml
+.mvn/

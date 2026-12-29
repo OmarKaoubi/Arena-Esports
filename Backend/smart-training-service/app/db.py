@@ -51,6 +51,12 @@ SEED = [
     ("Kairouan Guardians", "Kairouan", 3, 1000, 3, 40, "Collectif patient, mise sur la formation."),
     ("Monastir Vipers", "Monastir", 4, 1030, 4, 50, "Petit effectif très actif."),
     ("Nabeul Rising", "Nabeul", 4, 985, 1, 25, "Tremplin pour les nouveaux joueurs."),
+    ("Hammamet Storm", "Hammamet", 5, 1010, 3, 45, "Duos Fortnite, préparation des finales en ligne."),
+    ("Sahel Gaming", "Sousse", 6, 1020, 3, 50, "Structure du Sahel, équipe Call of Duty en salle."),
+    ("Tozeur Racing Crew", "Tozeur", 7, 1000, 2, 40, "Pilotes de GTA Online, courses chaque week-end."),
+    ("Carthage Eagles", "Tunis", 8, 1020, 3, 50, "Joueurs EA SPORTS FC en un contre un."),
+    ("Zarzis Ancients", "Zarzis", 9, 1000, 2, 40, "Jeune équipe Dota 2, place aux supports."),
+    ("Medina Esports", "Tunis", 10, 1010, 2, 45, "Rainbow Six Siege, travail des sites en défense."),
 ]
 
 

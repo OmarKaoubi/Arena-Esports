@@ -1,6 +1,10 @@
 {
   "realm": "esport",
   "enabled": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr", "en"],
+  "defaultLocale": "fr",
+  "bruteForceProtected": true,
   "displayName": "NexusPlay",
   "registrationAllowed": true,
   "loginWithEmailAllowed": true,
@@ -36,9 +40,7 @@
         "name": "default-roles-esport",
         "composite": true,
         "composites": {
-          "realm": [
-            "PLAYER"
-          ]
+          "realm": ["PLAYER"]
         }
       }
     ]
@@ -52,7 +54,10 @@
       "directAccessGrantsEnabled": false,
       "redirectUris": ["http://localhost:4600/*"],
       "webOrigins": ["http://localhost:4600"],
-      "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "http://localhost:4600/*" }
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4600/*"
+      }
     },
     {
       "clientId": "store-web",
@@ -62,7 +67,10 @@
       "directAccessGrantsEnabled": false,
       "redirectUris": ["http://localhost:4500/*"],
       "webOrigins": ["http://localhost:4500"],
-      "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "http://localhost:4500/*" }
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4500/*"
+      }
     },
     {
       "clientId": "coaching-web",
@@ -72,7 +80,10 @@
       "directAccessGrantsEnabled": false,
       "redirectUris": ["http://localhost:4400/*"],
       "webOrigins": ["http://localhost:4400"],
-      "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "http://localhost:4400/*" }
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4400/*"
+      }
     },
     {
       "clientId": "stream-web",
@@ -82,7 +93,10 @@
       "directAccessGrantsEnabled": false,
       "redirectUris": ["http://localhost:4300/*"],
       "webOrigins": ["http://localhost:4300"],
-      "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "http://localhost:4300/*" }
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4300/*"
+      }
     },
     {
       "clientId": "smart-training-web",
@@ -91,7 +105,10 @@
       "directAccessGrantsEnabled": false,
       "redirectUris": ["http://localhost:3000/*"],
       "webOrigins": ["http://localhost:3000"],
-      "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "http://localhost:3000/*" }
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3000/*"
+      }
     },
     {
       "clientId": "esport-web",
@@ -100,13 +117,8 @@
       "publicClient": true,
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": true,
-      "redirectUris": [
-        "http://localhost:4200/*",
-        "http://localhost:8080/*"
-      ],
-      "webOrigins": [
-        "+"
-      ],
+      "redirectUris": ["http://localhost:4200/*", "http://localhost:8080/*"],
+      "webOrigins": ["+"],
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "+"
@@ -130,57 +142,39 @@
       "email": "admin@esport.local",
       "emailVerified": true,
       "enabled": true,
-      "firstName": "Ada",
-      "lastName": "Admin",
+      "firstName": "Admin",
+      "lastName": "NexusPlay",
       "credentials": [
-        {
-          "type": "password",
-          "value": "admin",
-          "temporary": false
-        }
+        { "type": "password", "value": "admin", "temporary": false }
       ],
-      "realmRoles": [
-        "ADMIN",
-        "ORGANIZER",
-        "PLAYER"
-      ]
+      "realmRoles": ["ADMIN", "ORGANIZER", "PLAYER"],
+      "id": "5038cd1b-02b5-51d7-ad53-4bee38fdce8b"
     },
     {
       "username": "organizer",
       "email": "organizer@esport.local",
       "emailVerified": true,
       "enabled": true,
-      "firstName": "Oscar",
-      "lastName": "Organizer",
+      "firstName": "Leïla",
+      "lastName": "Gharsalli",
       "credentials": [
-        {
-          "type": "password",
-          "value": "organizer",
-          "temporary": false
-        }
+        { "type": "password", "value": "organizer", "temporary": false }
       ],
-      "realmRoles": [
-        "ORGANIZER",
-        "PLAYER"
-      ]
+      "realmRoles": ["ORGANIZER", "PLAYER"],
+      "id": "e30a4526-453a-59df-8d0f-41bbbc6789a9"
     },
     {
       "username": "player",
       "email": "player@esport.local",
       "emailVerified": true,
       "enabled": true,
-      "firstName": "Paul",
-      "lastName": "Player",
+      "firstName": "Yacine",
+      "lastName": "Bouraoui",
       "credentials": [
-        {
-          "type": "password",
-          "value": "player",
-          "temporary": false
-        }
+        { "type": "password", "value": "player", "temporary": false }
       ],
-      "realmRoles": [
-        "PLAYER"
-      ]
+      "realmRoles": ["PLAYER"],
+      "id": "adc70c72-1bb2-55d9-a87e-7e4fdf4ba45c"
     },
     {
       "username": "coach",
@@ -190,16 +184,10 @@
       "firstName": "Anis",
       "lastName": "Khelifi",
       "credentials": [
-        {
-          "type": "password",
-          "value": "coach",
-          "temporary": false
-        }
+        { "type": "password", "value": "coach", "temporary": false }
       ],
-      "realmRoles": [
-        "COACH",
-        "PLAYER"
-      ]
+      "realmRoles": ["COACH", "PLAYER"],
+      "id": "bab84d23-7e65-5ddd-aa82-02cd7bf17882"
     },
     {
       "username": "recruiter",
@@ -209,27 +197,785 @@
       "firstName": "Salma",
       "lastName": "Trabelsi",
       "credentials": [
-        {
-          "type": "password",
-          "value": "recruiter",
-          "temporary": false
-        }
+        { "type": "password", "value": "recruiter", "temporary": false }
       ],
-      "realmRoles": [
-        "RECRUITER",
-        "PLAYER"
-      ]
+      "realmRoles": ["RECRUITER", "PLAYER"],
+      "id": "71434958-b813-537d-aab1-61d8f7ccd7a1"
     },
     {
       "username": "service-account-esport-admin-service",
       "enabled": true,
       "serviceAccountClientId": "esport-admin-service",
       "clientRoles": {
-        "realm-management": [
-          "manage-users",
-          "view-users"
-        ]
+        "realm-management": ["manage-users", "view-users"]
       }
+    },
+    {
+      "id": "cf0f83b3-bf97-5fef-afb0-c886e2a719f4",
+      "username": "mohamed.trabelsi",
+      "email": "mohamed.trabelsi@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Mohamed",
+      "lastName": "Trabelsi",
+      "credentials": [
+        { "type": "password", "value": "mohamed.trabelsi", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "a842fc7a-7ce3-52bc-bc0b-995140e8ce19",
+      "username": "ahmed.benali",
+      "email": "ahmed.benali@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Ahmed",
+      "lastName": "Ben Ali",
+      "credentials": [
+        { "type": "password", "value": "ahmed.benali", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "a2e66b67-a828-5718-911d-c2e8ea6af843",
+      "username": "youssef.gharbi",
+      "email": "youssef.gharbi@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Youssef",
+      "lastName": "Gharbi",
+      "credentials": [
+        { "type": "password", "value": "youssef.gharbi", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "b16b6699-03d7-5bf9-b956-a8c30a3c4d9d",
+      "username": "amine.jebali",
+      "email": "amine.jebali@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Amine",
+      "lastName": "Jebali",
+      "credentials": [
+        { "type": "password", "value": "amine.jebali", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "d11437e0-3203-5430-9327-673c095ee750",
+      "username": "walid.mejri",
+      "email": "walid.mejri@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Walid",
+      "lastName": "Mejri",
+      "credentials": [
+        { "type": "password", "value": "walid.mejri", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "4d1ec7cd-7ecb-5e9e-aab9-7b2e8d33cea2",
+      "username": "oussama.hammami",
+      "email": "oussama.hammami@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Oussama",
+      "lastName": "Hammami",
+      "credentials": [
+        { "type": "password", "value": "oussama.hammami", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "38203ab2-8553-55e3-9e14-32f6fb51859e",
+      "username": "aymen.chaabane",
+      "email": "aymen.chaabane@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Aymen",
+      "lastName": "Chaabane",
+      "credentials": [
+        { "type": "password", "value": "aymen.chaabane", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "837dd44f-e583-5632-ad41-8513ac2cb73e",
+      "username": "hamza.bouazizi",
+      "email": "hamza.bouazizi@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Hamza",
+      "lastName": "Bouazizi",
+      "credentials": [
+        { "type": "password", "value": "hamza.bouazizi", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "f0400c16-c3b8-5bae-b659-426aa8d2300a",
+      "username": "bilel.ferchichi",
+      "email": "bilel.ferchichi@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Bilel",
+      "lastName": "Ferchichi",
+      "credentials": [
+        { "type": "password", "value": "bilel.ferchichi", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "3335a57b-c190-5e3f-88d9-43999c4ea240",
+      "username": "slim.mansouri",
+      "email": "slim.mansouri@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Slim",
+      "lastName": "Mansouri",
+      "credentials": [
+        { "type": "password", "value": "slim.mansouri", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "21cd854d-e497-5a05-9a92-5272c5059ecc",
+      "username": "firas.dridi",
+      "email": "firas.dridi@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Firas",
+      "lastName": "Dridi",
+      "credentials": [
+        { "type": "password", "value": "firas.dridi", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "06827f03-a28c-5ade-bca7-2834b44dad27",
+      "username": "marwen.saidi",
+      "email": "marwen.saidi@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Marwen",
+      "lastName": "Saidi",
+      "credentials": [
+        { "type": "password", "value": "marwen.saidi", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "89caaacc-f999-5a8c-b4fd-ff1d322c1f26",
+      "username": "anis.karray",
+      "email": "anis.karray@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Anis",
+      "lastName": "Karray",
+      "credentials": [
+        { "type": "password", "value": "anis.karray", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "741a062f-0c82-5875-941b-0f25bb71afd6",
+      "username": "skander.haddad",
+      "email": "skander.haddad@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Skander",
+      "lastName": "Haddad",
+      "credentials": [
+        { "type": "password", "value": "skander.haddad", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "7919c9f7-c5ad-5142-ae49-ffcf3ec7567e",
+      "username": "ghassen.belhaj",
+      "email": "ghassen.belhaj@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Ghassen",
+      "lastName": "Belhaj",
+      "credentials": [
+        { "type": "password", "value": "ghassen.belhaj", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "f0bb01e9-0add-5a22-ba15-10a50e095d10",
+      "username": "rached.zouari",
+      "email": "rached.zouari@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Rached",
+      "lastName": "Zouari",
+      "credentials": [
+        { "type": "password", "value": "rached.zouari", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "c8910a6e-08a4-5bcb-b76e-654c8819aced",
+      "username": "nizar.cherif",
+      "email": "nizar.cherif@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Nizar",
+      "lastName": "Cherif",
+      "credentials": [
+        { "type": "password", "value": "nizar.cherif", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "bb04c61e-9809-55dc-a0ab-aecf4cb55769",
+      "username": "wassim.ayari",
+      "email": "wassim.ayari@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Wassim",
+      "lastName": "Ayari",
+      "credentials": [
+        { "type": "password", "value": "wassim.ayari", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "981d06bb-7b6c-5e9d-8783-86dacb48ed20",
+      "username": "khalil.maaloul",
+      "email": "khalil.maaloul@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Khalil",
+      "lastName": "Maaloul",
+      "credentials": [
+        { "type": "password", "value": "khalil.maaloul", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "be5e1026-0d3c-5ce0-bbec-63f176237529",
+      "username": "ilyes.messaoudi",
+      "email": "ilyes.messaoudi@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Ilyes",
+      "lastName": "Messaoudi",
+      "credentials": [
+        { "type": "password", "value": "ilyes.messaoudi", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "c2e8c771-5e2a-550e-ae3c-e246409e3a0b",
+      "username": "sofiane.tlili",
+      "email": "sofiane.tlili@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Sofiane",
+      "lastName": "Tlili",
+      "credentials": [
+        { "type": "password", "value": "sofiane.tlili", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "39897a18-daff-5728-8a21-2aa2e9fbbac7",
+      "username": "yassine.amri",
+      "email": "yassine.amri@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Yassine",
+      "lastName": "Amri",
+      "credentials": [
+        { "type": "password", "value": "yassine.amri", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "e9d1a801-c9f5-5dca-8016-43d958e441d0",
+      "username": "hichem.rebai",
+      "email": "hichem.rebai@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Hichem",
+      "lastName": "Rebai",
+      "credentials": [
+        { "type": "password", "value": "hichem.rebai", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "b2b520ab-e507-547c-b997-25600c76b5d8",
+      "username": "zied.khelifi",
+      "email": "zied.khelifi@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Zied",
+      "lastName": "Khelifi",
+      "credentials": [
+        { "type": "password", "value": "zied.khelifi", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "a34b10a2-4904-5057-bae9-bc7be46a7018",
+      "username": "mehdi.ouertani",
+      "email": "mehdi.ouertani@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Mehdi",
+      "lastName": "Ouertani",
+      "credentials": [
+        { "type": "password", "value": "mehdi.ouertani", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "73d658f3-7905-511b-b4cd-47e46a7a89b7",
+      "username": "fedi.nasri",
+      "email": "fedi.nasri@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Fedi",
+      "lastName": "Nasri",
+      "credentials": [
+        { "type": "password", "value": "fedi.nasri", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "67058a2b-7b91-5a82-9348-addbd72604b7",
+      "username": "rami.bejaoui",
+      "email": "rami.bejaoui@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Rami",
+      "lastName": "Bejaoui",
+      "credentials": [
+        { "type": "password", "value": "rami.bejaoui", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "e93582cd-3711-58c5-b5fb-af68c79d131d",
+      "username": "sarra.bensalah",
+      "email": "sarra.bensalah@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Sarra",
+      "lastName": "Ben Salah",
+      "credentials": [
+        { "type": "password", "value": "sarra.bensalah", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "961dd9da-be9a-5856-b416-e0de20895ffb",
+      "username": "yosra.gharbi",
+      "email": "yosra.gharbi@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Yosra",
+      "lastName": "Gharbi",
+      "credentials": [
+        { "type": "password", "value": "yosra.gharbi", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "870d9aa5-2328-5e15-bec1-2f848718dc0c",
+      "username": "ines.bouslama",
+      "email": "ines.bouslama@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Ines",
+      "lastName": "Bouslama",
+      "credentials": [
+        { "type": "password", "value": "ines.bouslama", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "4c4ca642-52d4-5cd0-add6-6e1b6053bc5d",
+      "username": "nour.hamdi",
+      "email": "nour.hamdi@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Nour",
+      "lastName": "Hamdi",
+      "credentials": [
+        { "type": "password", "value": "nour.hamdi", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "d5b763ed-ddf2-569e-a85e-f2e36dfd5b0f",
+      "username": "mariem.jlassi",
+      "email": "mariem.jlassi@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Mariem",
+      "lastName": "Jlassi",
+      "credentials": [
+        { "type": "password", "value": "mariem.jlassi", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "5e2a5985-84c3-5163-b248-871573532193",
+      "username": "rim.abidi",
+      "email": "rim.abidi@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Rim",
+      "lastName": "Abidi",
+      "credentials": [
+        { "type": "password", "value": "rim.abidi", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "a0ba891b-8657-5c3a-81cd-ab52115dad28",
+      "username": "hela.kammoun",
+      "email": "hela.kammoun@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Hela",
+      "lastName": "Kammoun",
+      "credentials": [
+        { "type": "password", "value": "hela.kammoun", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "2e803631-4867-5aed-8842-7d1c5859f52c",
+      "username": "emna.boughanmi",
+      "email": "emna.boughanmi@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Emna",
+      "lastName": "Boughanmi",
+      "credentials": [
+        { "type": "password", "value": "emna.boughanmi", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "68813906-cf3c-58a3-97eb-65e824290deb",
+      "username": "amal.sassi",
+      "email": "amal.sassi@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Amal",
+      "lastName": "Sassi",
+      "credentials": [
+        { "type": "password", "value": "amal.sassi", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "f3a7fd89-727f-50c0-9fc5-f0bd526cd0f2",
+      "username": "cyrine.mabrouk",
+      "email": "cyrine.mabrouk@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Cyrine",
+      "lastName": "Mabrouk",
+      "credentials": [
+        { "type": "password", "value": "cyrine.mabrouk", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "644b3dcf-29af-5848-b184-6773b78afcf2",
+      "username": "ons.baccouche",
+      "email": "ons.baccouche@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Ons",
+      "lastName": "Baccouche",
+      "credentials": [
+        { "type": "password", "value": "ons.baccouche", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "70a62396-4d4b-517a-9684-1a7be06a7adc",
+      "username": "syrine.benyoussef",
+      "email": "syrine.benyoussef@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Syrine",
+      "lastName": "Ben Youssef",
+      "credentials": [
+        { "type": "password", "value": "syrine.benyoussef", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "1c2188cb-fe6c-57cf-9e1b-4d52e08ca669",
+      "username": "farah.lahmar",
+      "email": "farah.lahmar@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Farah",
+      "lastName": "Lahmar",
+      "credentials": [
+        { "type": "password", "value": "farah.lahmar", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "ae4ecfda-14dc-5a06-ae04-5b2276f8c4fb",
+      "username": "rahma.belaid",
+      "email": "rahma.belaid@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Rahma",
+      "lastName": "Belaïd",
+      "credentials": [
+        { "type": "password", "value": "rahma.belaid", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "efb73bfc-a82c-5e5d-a3ec-fa044d71dce8",
+      "username": "molka.dhouib",
+      "email": "molka.dhouib@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Molka",
+      "lastName": "Dhouib",
+      "credentials": [
+        { "type": "password", "value": "molka.dhouib", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "2eea840f-488c-5afd-a74b-d880afcda826",
+      "username": "ghada.ennaceur",
+      "email": "ghada.ennaceur@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Ghada",
+      "lastName": "Ennaceur",
+      "credentials": [
+        { "type": "password", "value": "ghada.ennaceur", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "fa9152ee-921e-597e-b739-1530120eb9d5",
+      "username": "wided.khemiri",
+      "email": "wided.khemiri@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Wided",
+      "lastName": "Khemiri",
+      "credentials": [
+        { "type": "password", "value": "wided.khemiri", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "11aa772f-058a-545c-a745-9fe1e025ce05",
+      "username": "maram.oueslati",
+      "email": "maram.oueslati@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Maram",
+      "lastName": "Oueslati",
+      "credentials": [
+        { "type": "password", "value": "maram.oueslati", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "69a684bb-fad6-56e4-9bc4-798ab294cc8a",
+      "username": "aya.triki",
+      "email": "aya.triki@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Aya",
+      "lastName": "Triki",
+      "credentials": [
+        { "type": "password", "value": "aya.triki", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "cea32978-f5ed-5c49-89be-5a0eaebd7e07",
+      "username": "lina.zayani",
+      "email": "lina.zayani@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Lina",
+      "lastName": "Zayani",
+      "credentials": [
+        { "type": "password", "value": "lina.zayani", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "b9bb5b68-7a2f-574a-a88c-0df554d10079",
+      "username": "eya.chebbi",
+      "email": "eya.chebbi@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Eya",
+      "lastName": "Chebbi",
+      "credentials": [
+        { "type": "password", "value": "eya.chebbi", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "e29237a8-1446-56ed-adbb-1af57a023b74",
+      "username": "khouloud.nciri",
+      "email": "khouloud.nciri@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Khouloud",
+      "lastName": "Nciri",
+      "credentials": [
+        { "type": "password", "value": "khouloud.nciri", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "491f9988-b2f6-5ea7-b279-a1e93c19c3c8",
+      "username": "takwa.bouzid",
+      "email": "takwa.bouzid@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Takwa",
+      "lastName": "Bouzid",
+      "credentials": [
+        { "type": "password", "value": "takwa.bouzid", "temporary": false }
+      ],
+      "realmRoles": ["PLAYER"]
+    },
+    {
+      "id": "6e8c40cd-2933-5b05-93ff-9dbff05c2493",
+      "username": "karim.jebali",
+      "email": "karim.jebali@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Karim",
+      "lastName": "Jebali",
+      "credentials": [
+        { "type": "password", "value": "karim.jebali", "temporary": false }
+      ],
+      "realmRoles": ["ORGANIZER", "PLAYER"]
+    },
+    {
+      "id": "21412d19-404c-5e1b-b78c-eb08e42473fc",
+      "username": "sonia.mansouri",
+      "email": "sonia.mansouri@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Sonia",
+      "lastName": "Mansouri",
+      "credentials": [
+        { "type": "password", "value": "sonia.mansouri", "temporary": false }
+      ],
+      "realmRoles": ["ORGANIZER", "PLAYER"]
+    },
+    {
+      "id": "913a556b-07fa-5306-a938-c44e0e573906",
+      "username": "hatem.benrejeb",
+      "email": "hatem.benrejeb@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Hatem",
+      "lastName": "Ben Rejeb",
+      "credentials": [
+        { "type": "password", "value": "hatem.benrejeb", "temporary": false }
+      ],
+      "realmRoles": ["ORGANIZER", "PLAYER"]
+    },
+    {
+      "id": "a2f18431-da4c-54df-92c3-5edbb514ae74",
+      "username": "dorra.bouazizi",
+      "email": "dorra.bouazizi@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Dorra",
+      "lastName": "Bouazizi",
+      "credentials": [
+        { "type": "password", "value": "dorra.bouazizi", "temporary": false }
+      ],
+      "realmRoles": ["ORGANIZER", "PLAYER"]
+    },
+    {
+      "id": "02ad1d46-1c35-5406-95e1-7398030b2458",
+      "username": "slim.ferchichi",
+      "email": "slim.ferchichi@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Slim",
+      "lastName": "Ferchichi",
+      "credentials": [
+        { "type": "password", "value": "slim.ferchichi", "temporary": false }
+      ],
+      "realmRoles": ["ADMIN", "ORGANIZER", "PLAYER"]
+    },
+    {
+      "id": "5ed144be-e025-5488-942c-3bab548bcc1c",
+      "username": "nadia.hammami",
+      "email": "nadia.hammami@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Nadia",
+      "lastName": "Hammami",
+      "credentials": [
+        { "type": "password", "value": "nadia.hammami", "temporary": false }
+      ],
+      "realmRoles": ["ADMIN", "ORGANIZER", "PLAYER"]
+    },
+    {
+      "id": "558d03c0-f8d6-5f9f-83e5-a9d16e4cea02",
+      "username": "elyes.mabrouk",
+      "email": "elyes.mabrouk@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Elyes",
+      "lastName": "Mabrouk",
+      "credentials": [
+        { "type": "password", "value": "elyes.mabrouk", "temporary": false }
+      ],
+      "realmRoles": ["COACH", "PLAYER"]
+    },
+    {
+      "id": "7f9c40e9-82b4-5508-920b-ea8b634392f7",
+      "username": "olfa.zribi",
+      "email": "olfa.zribi@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Olfa",
+      "lastName": "Zribi",
+      "credentials": [
+        { "type": "password", "value": "olfa.zribi", "temporary": false }
+      ],
+      "realmRoles": ["COACH", "PLAYER"]
+    },
+    {
+      "id": "e4c44c84-12ef-5885-9c31-093631007dec",
+      "username": "tarek.louati",
+      "email": "tarek.louati@esport.tn",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Tarek",
+      "lastName": "Louati",
+      "credentials": [
+        { "type": "password", "value": "tarek.louati", "temporary": false }
+      ],
+      "realmRoles": ["RECRUITER", "PLAYER"]
     }
   ]
 }

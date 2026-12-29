@@ -1,0 +1,30 @@
+@startuml 06-panne
+!include style.iuml
+title Service arrêté : la plateforme continue
+actor Joueur as P
+participant "API Gateway" as G
+participant "Eureka" as E
+participant "match-tournament" as M
+participant "rating-service" as R
+queue "RabbitMQ" as Q
+
+== docker compose stop rating-service ==
+R -> E : se désinscrit
+P -> G : GET /api/ratings?gameId=1
+G -> E : rating-service ?
+E --> G : aucune instance
+G --> P : <color:#c81e4a>**503** problem+json (disjoncteur, réponse de repli)
+P -> G : GET /api/players/{id}
+G -> M
+M -x R : OpenFeign
+M -> M : RatingFallback : liste vide
+M --> P : <color:#15803d>**200** : profil affiché, sans l'ELO
+note over M, Q : Un match terminé pendant la panne publie match.finished :\nle message attend dans rating.match-finished.queue
+
+== docker compose start rating-service ==
+R -> E : s'inscrit de nouveau
+Q ->> R : messages en attente
+P -> G : GET /api/ratings?gameId=1
+G -> R
+R --> P : <color:#15803d>**200** : ELO à jour, aucun match perdu
+@enduml

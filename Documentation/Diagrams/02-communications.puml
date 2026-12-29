@@ -1,0 +1,41 @@
+@startuml 02-communications
+!include style.iuml
+title Communications entre microservices
+left to right direction
+skinparam componentStyle rectangle
+skinparam ComponentBackgroundColor #f1f0ff
+skinparam ComponentBorderColor #6d4bff
+component "match-tournament" as mt
+component "rating" as ra
+component "store-inventory" as st
+component "wallet" as wa
+component "coaching" as co
+component "recruitment" as re
+component "smart-training" as sm
+component "stream" as sr #ffe3ec
+
+mt -[#6d4bff,thickness=2]-> ra : <color:#6d4bff>Feign : notes du profil
+st -[#6d4bff,thickness=2]-> wa : <color:#6d4bff>Feign : débiter, rembourser
+co -[#6d4bff,thickness=2]-> wa : <color:#6d4bff>Feign : solde
+co -[#6d4bff,thickness=2]-> re : <color:#6d4bff>Feign : membre d'une équipe ?
+re -[#6d4bff,thickness=2]-> ra : <color:#6d4bff>Feign : ELO minimum
+re -[#6d4bff,thickness=2]-> mt : <color:#6d4bff>Feign : tournoi
+re -[#6d4bff,thickness=2]-> co : <color:#6d4bff>Feign : coachs du jeu
+sm -[#6d4bff,thickness=2]-> mt : <color:#6d4bff>HTTP (gateway) : matchs
+
+mt -[#d97706,dashed]-> ra : <color:#d97706>match.finished
+mt -[#d97706,dashed]-> wa : <color:#d97706>match.finished
+mt -[#d97706,dashed]-> sm : <color:#d97706>match.finished
+mt -[#d97706,dashed]-> re : <color:#d97706>match.finished
+sr -[#d97706,dashed]-> mt : <color:#d97706>stream.started
+co -[#d97706,dashed]-> mt : <color:#d97706>coaching.*
+re -[#d97706,dashed]-> mt : <color:#d97706>application.*
+re -[#d97706,dashed]-> co : <color:#d97706>offer.accepted
+st -[#d97706,dashed]-> wa : <color:#d97706>inventory.*
+legend right
+  <color:#6d4bff>Trait plein : appel synchrone (OpenFeign, nom trouvé dans Eureka)
+  <color:#d97706>Pointillé : événement asynchrone (RabbitMQ)
+  La suppression d'un compte (player.deleted) est écoutée par coaching,
+  recruitment, smart-training et stream.
+endlegend
+@enduml

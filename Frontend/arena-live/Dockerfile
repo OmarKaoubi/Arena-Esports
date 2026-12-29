@@ -1,4 +1,4 @@
-FROM node:24-alpine AS build
+FROM node:22-slim AS build
 ARG CONFIGURATION=platform
 WORKDIR /src
 COPY package.json package-lock.json ./

@@ -69,7 +69,7 @@ export default function App() {
       </aside>
       <main>
       <header className="banner">
-        {stats?.games[0] && <Art id={stats.games[0].gameId} kind="backgroundUrl" />}
+        <Art id={stats?.games[0]?.gameId ?? 2} kind="backgroundUrl" />
         <div>
           <h1>{stats ? stats.displayName : 'Analyse ton jeu, progresse plus vite'}</h1>
           <p>{stats ? `Statistiques calculées sur ses matchs NexusPlay, plan d'entraînement et équipes compatibles.` : 'Statistiques, plan d’entraînement personnalisé et équipes compatibles, à partir de tes vrais matchs.'}</p>

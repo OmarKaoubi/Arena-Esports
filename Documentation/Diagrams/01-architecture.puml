@@ -1,0 +1,53 @@
+@startuml 01-architecture
+!include style.iuml
+title NexusPlay V2 : architecture finale
+left to right direction
+skinparam componentStyle rectangle
+skinparam ComponentBackgroundColor #f1f0ff
+skinparam ComponentBorderColor #6d4bff
+skinparam PackageBorderColor #9aa0bd
+
+actor "Visiteur, joueur, coach,\norganisateur, recruteur, admin" as user
+package "Sites web (Angular 20, Angular, React)" as web {
+  component "NexusPlay :4200" as f1
+  component "Arena Live :4300" as f2
+  component "Smart Training :3000" as f3
+  component "Coaching :4400" as f4
+  component "Boutique :4500" as f5
+  component "Recrutement :4600" as f6
+}
+component "Keycloak :8180\nrealm esport" as kc #d8f7fd
+component "API Gateway :8090\nJWT, CORS, routes lb://,\ndisjoncteurs, Swagger" as gw #dcd6ff
+component "Eureka :8761\nregistre des services" as eu #dcd6ff
+package "Microservices (aucun port publié)" as ms {
+  component "match-tournament-service\ntournois, matchs, jeux, profils, notifications" as mt
+  component "rating-service\nclassement ELO" as ra
+  component "coaching-service\noffres, créneaux, réservations" as co
+  component "wallet-service\nportefeuille de coins" as wa
+  component "store-inventory-service\nboutique, inventaire" as st
+  component "recruitment-service\noffres, candidatures" as re
+  component "smart-training-service (FastAPI)\nstatistiques, plans" as sm
+  component "stream-service (microservice avancé partagé)\ndirect, chat WebSocket, rediffusions" as sr #ffe3ec
+}
+component "config-server" as cfg #dcd6ff
+queue "RabbitMQ\nesport.exchange\ngaming.events" as mq
+database "MySQL 8.4\nune base par service (6)" as my
+database "PostgreSQL 17\nstream_db, smart_training_db" as pg
+database "Redis 7\nspectateurs en direct" as rd
+component "MediaMTX\nRTMP, WebRTC, HLS" as mx #ffe3ec
+
+user --> web
+user ..> kc : connexion OIDC (PKCE)
+web --> gw : HTTP/JSON + jeton
+gw ..> kc : clés publiques (JWKS)
+gw --> eu : cherche les instances
+gw --> ms : lb://nom-du-service
+ms ..> eu : s'inscrit
+co ..> cfg
+ms --> mq : événements
+ms --> my
+sm --> pg
+sr --> pg
+sr --> rd
+sr <--> mx
+@enduml

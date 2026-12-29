@@ -28,7 +28,7 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()   // garder le vrai code d'erreur
-                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/h2-console/**").permitAll()
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/h2-console/**", "/actuator/health").permitAll()
                         // Débit / crédit demandés par le store. Réseau interne seulement : la gateway refuse /internal/**
                         .requestMatchers("/internal/**").permitAll()
                         // Son propre portefeuille (vérifié par Me.check), ou tous pour l'ADMIN

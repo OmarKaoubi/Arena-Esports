@@ -1,23 +1,15 @@
-# =========================================================
-# Étape 1 : COMPILATION (image avec Maven + Java 21)
-# =========================================================
-FROM maven:3.9.9-eclipse-temurin-21 AS build
-WORKDIR /app
-
-# On copie d'abord le pom.xml seul : Docker garde les dépendances en cache
+# Étape 1 : compilation. Le cache Maven est conservé entre deux constructions et partagé par tous les microservices.
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /src
 COPY pom.xml .
-RUN mvn -q dependency:go-offline
-
-# Puis le code source, et on construit le jar (les tests ont déjà été lancés)
 COPY src ./src
-RUN mvn -q package -DskipTests
+RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -B -q -DskipTests package
 
-# =========================================================
-# Étape 2 : EXÉCUTION (image légère : seulement Java 21)
-# =========================================================
+# Étape 2 : exécution, avec un simple JRE et un utilisateur sans privilège.
 FROM eclipse-temurin:21-jre
+RUN useradd --system --uid 1001 app
 WORKDIR /app
-COPY --from=build /app/target/*.jar app.jar
-
+COPY --from=build /src/target/*.jar app.jar
+USER app
 EXPOSE 8084
 ENTRYPOINT ["java", "-jar", "app.jar"]

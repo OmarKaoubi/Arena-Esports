@@ -1,8 +1,8 @@
 # ---------- Étape 1 : construire l'application Angular ----------
-FROM node:22-alpine AS build
+FROM node:22-slim AS build
 WORKDIR /app
 COPY package*.json .npmrc ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY . .
 # production : boutique seule ; platform : avec les autres microservices (docker-compose.platform.yml)
 ARG CONFIGURATION=production

@@ -1,0 +1,416 @@
+# NexusPlay : toute la plateforme en une commande.
+#
+#   cd Backend
+#   docker compose up -d --build
+#
+# Rien d'autre à installer que Docker : le code est compilé dans les images. Valeurs modifiables : voir .env.example.
+# Les microservices et leurs bases ne publient aucun port : tout passe par la gateway (http://localhost:8090).
+name: nexusplay
+
+x-java: &java
+  # 11 services Java sur un portable : mémoire bornée, démarrage rapide
+  JAVA_TOOL_OPTIONS: -Xmx320m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+  TZ: ${APP_TZ:-Africa/Tunis}
+
+x-eureka: &eureka
+  EUREKA_URL: http://eureka-server:8761/eureka/
+  EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
+  EUREKA_INSTANCE_LEASE_RENEWAL_INTERVAL_IN_SECONDS: 5
+
+# Les jetons sont émis pour l'adresse vue par le navigateur (localhost:8180) ; les clés publiques qui servent à les
+# vérifier sont lues sur le réseau Docker (keycloak:8080)
+x-jwt: &jwt
+  KEYCLOAK_ISSUER: http://localhost:8180/realms/esport
+  KEYCLOAK_JWKS: http://keycloak:8080/realms/esport/protocol/openid-connect/certs
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/esport/protocol/openid-connect/certs
+
+x-rabbit: &rabbit
+  RABBIT_HOST: rabbitmq
+  RABBIT_USERNAME: ${RABBIT_USERNAME:-guest}
+  RABBIT_PASSWORD: ${RABBIT_PASSWORD:-guest}
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_USER: ${RABBIT_USERNAME:-guest}
+  RABBITMQ_USERNAME: ${RABBIT_USERNAME:-guest}
+  RABBITMQ_PASSWORD: ${RABBIT_PASSWORD:-guest}
+
+x-health: &health
+  interval: 10s
+  timeout: 5s
+  retries: 30
+  start_period: 20s
+  start_interval: 3s
+
+x-needs: &needs
+  mysql: { condition: service_healthy }
+  rabbitmq: { condition: service_healthy }
+  eureka-server: { condition: service_healthy }
+  keycloak: { condition: service_healthy }
+
+services:
+  # ------------------------------------------------------------------ bases de données et messagerie
+  mysql:                                  # une base et un utilisateur par microservice (voir infra/mysql)
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      SERVICES_DB_PASSWORD: ${SERVICES_DB_PASSWORD:-esport-dev}
+    command: --innodb-buffer-pool-size=128M --performance-schema=OFF
+    ports: ["127.0.0.1:${MYSQL_PORT:-3308}:3306"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./infra/mysql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      <<: *health
+      # 127.0.0.1 et non localhost : pendant l'initialisation, MySQL ne répond que sur sa socket locale
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+    restart: unless-stopped
+
+  postgres:                               # stream_db et smart_training_db
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${SERVICES_DB_PASSWORD:-esport-dev}
+      SERVICES_DB_PASSWORD: ${SERVICES_DB_PASSWORD:-esport-dev}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+    restart: unless-stopped
+
+  redis:                                  # spectateurs en direct et limitation du chat (Stream)
+    image: redis:7-alpine
+    healthcheck:
+      <<: *health
+      test: ["CMD", "redis-cli", "ping"]
+    restart: unless-stopped
+
+  rabbitmq:                               # échanges asynchrones ; console : http://localhost:15672
+    image: rabbitmq:4-management
+    hostname: rabbitmq                    # le nom fait partie du chemin des données : sans lui, un conteneur recréé repart à vide
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBIT_USERNAME:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASSWORD:-guest}
+    ports: ["127.0.0.1:15672:15672"]
+    volumes: [rabbitmq-data:/var/lib/rabbitmq]
+    healthcheck:
+      <<: *health
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      timeout: 10s
+    restart: unless-stopped
+
+  # ------------------------------------------------------------------ sécurité
+  keycloak:                               # realm "esport" importé au premier démarrage ; console : http://localhost:8180
+    image: quay.io/keycloak/keycloak:26.4
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+      JAVA_OPTS_KC_HEAP: -Xms128m -Xmx512m
+    ports: ["8180:8080"]
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      - ./infra/keycloak/esport-realm.json:/opt/keycloak/data/import/esport-realm.json:ro
+    healthcheck:
+      <<: *health
+      # ni curl ni wget dans cette image
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && read -r _ code _ <&3 && [ $$code = 200 ]"]
+      retries: 60
+    restart: unless-stopped
+
+  # ------------------------------------------------------------------ infrastructure Spring Cloud
+  eureka-server:                          # tableau de bord : http://localhost:8761
+    build: ./eureka-server
+    environment: *java
+    ports: ["8761:8761"]
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8761/ > /dev/null"]
+    restart: unless-stopped
+
+  config-server:                          # configuration externalisée du coaching
+    build: ./config-server
+    environment:
+      <<: *java
+      SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS: file:/config-repo
+    volumes: ["./config-repo:/config-repo:ro"]
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8888/application/default > /dev/null"]
+    restart: unless-stopped
+
+  api-gateway:                            # seul point d'entrée des API ; Swagger : http://localhost:8090/swagger-ui.html
+    build: ./api-gateway
+    environment:
+      <<: [*java, *eureka, *jwt]
+      EUREKA_INSTANCE_HOSTNAME: api-gateway
+      CORS_ORIGINS: http://localhost:4200,http://localhost:4300,http://localhost:3000,http://localhost:4400,http://localhost:4500,http://localhost:4600
+    ports: ["8090:8090"]
+    depends_on:
+      eureka-server: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8090/actuator/health > /dev/null"]
+    restart: unless-stopped
+
+  # ------------------------------------------------------------------ microservices
+  match-tournament-service:
+    build: ./match-tournament-service
+    environment:
+      <<: [*java, *eureka, *jwt, *rabbit]
+      EUREKA_INSTANCE_HOSTNAME: match-tournament-service
+      DB_URL: jdbc:mysql://mysql:3306/esport_match_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: match_svc
+      DB_PASSWORD: ${SERVICES_DB_PASSWORD:-esport-dev}
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_ADMIN_SECRET: ${KEYCLOAK_ADMIN_SECRET:-esport-admin-secret-dev}
+    depends_on: *needs
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8081/actuator/health/liveness > /dev/null"]
+    restart: unless-stopped
+
+  rating-service:
+    build: ./rating-service
+    environment:
+      <<: [*java, *eureka, *jwt, *rabbit]
+      EUREKA_INSTANCE_HOSTNAME: rating-service
+      DB_URL: jdbc:mysql://mysql:3306/esport_rating_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: rating_svc
+      DB_PASSWORD: ${SERVICES_DB_PASSWORD:-esport-dev}
+    depends_on: *needs
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8082/actuator/health/liveness > /dev/null"]
+    restart: unless-stopped
+
+  coaching-service:
+    build: ./coaching-service
+    environment:
+      <<: [*java, *jwt, *rabbit]
+      SPRING_PROFILES_ACTIVE: docker,stub,platform
+      CONFIG_SERVER_URL: http://config-server:8888
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      DB_URL: jdbc:mysql://mysql:3306/coaching_db?useSSL=false&allowPublicKeyRetrieval=true
+      DB_USERNAME: coaching_svc
+      DB_PASSWORD: ${SERVICES_DB_PASSWORD:-esport-dev}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+    depends_on:
+      <<: *needs
+      config-server: { condition: service_healthy }
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8084/actuator/health > /dev/null"]
+    restart: unless-stopped
+
+  wallet-service:
+    build: ./wallet-service
+    environment:
+      <<: [*java, *jwt, *rabbit]
+      SPRING_PROFILES_ACTIVE: platform
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      INSTANCE_HOSTNAME: wallet-service
+      DB_URL: jdbc:mysql://mysql:3306/wallet_db?useSSL=false&allowPublicKeyRetrieval=true
+      DB_USERNAME: wallet_svc
+      DB_PASSWORD: ${SERVICES_DB_PASSWORD:-esport-dev}
+    depends_on: *needs
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8082/actuator/health > /dev/null"]
+    restart: unless-stopped
+
+  store-inventory-service:
+    build: ./store-inventory-service
+    environment:
+      <<: [*java, *jwt, *rabbit]
+      SPRING_PROFILES_ACTIVE: platform
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      INSTANCE_HOSTNAME: store-inventory-service
+      DB_URL: jdbc:mysql://mysql:3306/store_db?useSSL=false&allowPublicKeyRetrieval=true
+      DB_USERNAME: store_svc
+      DB_PASSWORD: ${SERVICES_DB_PASSWORD:-esport-dev}
+    depends_on: *needs
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8085/actuator/health > /dev/null"]
+    restart: unless-stopped
+
+  recruitment-service:
+    build: ./recruitment-service
+    environment:
+      <<: [*java, *eureka, *jwt, *rabbit]
+      EUREKA_INSTANCE_HOSTNAME: recruitment-service
+      SPRING_PROFILES_ACTIVE: platform
+      DB_URL: jdbc:mysql://mysql:3306/recruitment_db?useSSL=false&allowPublicKeyRetrieval=true
+      DB_USERNAME: recruitment_svc
+      DB_PASSWORD: ${SERVICES_DB_PASSWORD:-esport-dev}
+    depends_on: *needs
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8083/actuator/health > /dev/null"]
+    restart: unless-stopped
+
+  smart-training-service:                 # Python / FastAPI, inscrit dans Eureka comme les services Java
+    build: ./smart-training-service
+    environment:
+      DATABASE_URL: postgresql+psycopg://smart_training_svc:${SERVICES_DB_PASSWORD:-esport-dev}@postgres:5432/smart_training_db
+      PLATFORM_URL: http://api-gateway:8090
+      GATEWAY_URL: http://localhost:8090
+      KEYCLOAK_ISSUER: http://localhost:8180/realms/esport
+      JWKS_URL: http://keycloak:8080/realms/esport/protocol/openid-connect/certs
+      ACCOUNT_STATUS_URL: http://match-tournament-service:8081
+      RABBIT_URL: amqp://${RABBIT_USERNAME:-guest}:${RABBIT_PASSWORD:-guest}@rabbitmq:5672/%2F
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      INSTANCE_HOST: smart-training-service
+      TZ: ${APP_TZ:-Africa/Tunis}
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+      api-gateway: { condition: service_healthy }
+    healthcheck:
+      <<: *health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/training/health', timeout=4)"]
+    restart: unless-stopped
+
+  stream-service:                         # microservice avancé partagé : WebSocket, Redis, vidéo en direct
+    build: ./stream-service
+    environment:
+      <<: [*java, *eureka, *rabbit]
+      EUREKA_INSTANCE_HOSTNAME: stream-service
+      SPRING_CLOUD_CONFIG_ENABLED: "false"
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      DB_URL: jdbc:postgresql://postgres:5432/stream_db
+      DB_USERNAME: stream_svc
+      DB_PASSWORD: ${SERVICES_DB_PASSWORD:-esport-dev}
+      REDIS_HOST: redis
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/esport
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/esport/protocol/openid-connect/certs
+      APP_ACCOUNT_STATUS_URL: http://match-tournament-service:8081      # OBS ne passe pas par la gateway : compte bloqué vérifié ici aussi
+      ALLOWED_ORIGINS: http://localhost:4300
+      MEDIA_API_URL: http://mediamtx:9997
+      MEDIA_PLAYBACK_URL: http://mediamtx:9996
+      MEDIA_RTMP_URL: rtmp://${MEDIA_PUBLIC_NAME:-localhost}:1935
+      MEDIA_WEBRTC_URL: http://${MEDIA_PUBLIC_NAME:-localhost}:8889
+      MEDIA_HLS_URL: http://${MEDIA_PUBLIC_NAME:-localhost}:8887
+      MEDIA_INTERNAL_SECRET: ${MEDIA_INTERNAL_SECRET:-local-media-secret}
+      MEDIA_REPLAY_DIR: /data/replays
+    volumes: [replays:/data/replays]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      eureka-server: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8085/actuator/health/liveness > /dev/null"]
+    restart: unless-stopped
+
+  mediamtx:                               # reçoit la vidéo d'OBS (RTMP) et la diffuse au navigateur (WebRTC, HLS)
+    image: bluenviron/mediamtx:1.23.0-ffmpeg
+    command: /config/mediamtx.yml
+    environment:
+      MTX_AUTHHTTPADDRESS: http://mediamtx:${MEDIA_INTERNAL_SECRET:-local-media-secret}@stream-service:8085/internal/mediamtx/auth
+      STREAM_EVENTS_URL: http://mediamtx:${MEDIA_INTERNAL_SECRET:-local-media-secret}@stream-service:8085/internal/mediamtx/events
+      MTX_WEBRTCADDITIONALHOSTS: ${MEDIA_PUBLIC_HOST:-127.0.0.1}
+      MTX_WEBRTCALLOWORIGINS: http://localhost:4300
+      MTX_HLSALLOWORIGINS: http://localhost:4300
+    ports:                                # l'API de contrôle (9997) et les enregistrements (9996) ne sont pas publiés
+      - "1935:1935"
+      - "8889:8889"
+      - "8189:8189/udp"
+      - "8189:8189/tcp"
+      - "8887:8888"
+    volumes:
+      - ./infra/mediamtx/mediamtx.yml:/config/mediamtx.yml:ro
+      - ./infra/mediamtx:/hooks:ro
+      - recordings:/recordings
+    healthcheck:
+      <<: *health
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8888 && nc -z 127.0.0.1 8889 && nc -z 127.0.0.1 9997"]
+    restart: unless-stopped
+
+  # ------------------------------------------------------------------ sites web
+  nexusplay-web:                          # http://localhost:4200 tournois, jeux, actualités, profils
+    build: ../Frontend/nexusplay
+    ports: ["4200:80"]
+    healthcheck: &web
+      <<: *health
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1/"]
+    restart: unless-stopped
+
+  arena-live-web:                         # http://localhost:4300 streaming
+    build:
+      context: ../Frontend/arena-live
+      args: { CONFIGURATION: platform }
+    ports: ["4300:80"]
+    healthcheck: *web
+    restart: unless-stopped
+
+  smart-training-web:                     # http://localhost:3000
+    build: ../Frontend/smart-training
+    ports: ["3000:80"]
+    healthcheck: *web
+    restart: unless-stopped
+
+  coaching-web:                           # http://localhost:4400
+    build:
+      context: ../Frontend/coaching
+      args: { CONFIGURATION: platform }
+    ports: ["4400:80"]
+    healthcheck: *web
+    restart: unless-stopped
+
+  store-web:                              # http://localhost:4500
+    build:
+      context: ../Frontend/store
+      args: { CONFIGURATION: platform }
+    ports: ["4500:80"]
+    healthcheck: *web
+    restart: unless-stopped
+
+  recruitment-web:                        # http://localhost:4600
+    build: ../Frontend/recruitment
+    volumes: ["../Frontend/recruitment/config.platform.json:/usr/share/nginx/html/config.json:ro"]
+    ports: ["4600:80"]
+    healthcheck: *web
+    restart: unless-stopped
+
+  # ------------------------------------------------------------------ données de démonstration
+  demo-data:                              # s'exécute une fois puis s'arrête ; ne refait rien si les données existent
+    image: python:3.12-slim
+    command: python -u /scripts/demo_data.py
+    environment:
+      DEMO_DATA: ${DEMO_DATA:-true}
+      ADMIN_DISPLAY_NAME: ${ADMIN_DISPLAY_NAME:-Admin NexusPlay}
+      KC: http://keycloak:8080
+      GW: http://api-gateway:8090
+      TZ: ${APP_TZ:-Africa/Tunis}
+    volumes: ["./scripts:/scripts:ro"]
+    depends_on:
+      api-gateway: { condition: service_healthy }
+      match-tournament-service: { condition: service_healthy }
+      rating-service: { condition: service_healthy }
+      coaching-service: { condition: service_healthy }
+      wallet-service: { condition: service_healthy }
+      store-inventory-service: { condition: service_healthy }
+      recruitment-service: { condition: service_healthy }
+      smart-training-service: { condition: service_healthy }
+      stream-service: { condition: service_healthy }
+    restart: "no"
+
+networks:
+  default:
+    name: nexusplay
+
+volumes:
+  mysql-data:
+  postgres-data:
+  rabbitmq-data:
+  keycloak-data:
+  replays:
+  recordings:

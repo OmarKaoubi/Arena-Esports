@@ -127,7 +127,7 @@ export class OffersPage {
   protected displayName(): string {
     if (this.platform.myName()) return this.platform.myName();
     const name = auth.username();
-    return name ? name.charAt(0).toUpperCase() + name.slice(1) : 'visiteur';
+    return name ? name.charAt(0).toUpperCase() + name.slice(1) : 'Visiteur';
   }
 
   constructor() {

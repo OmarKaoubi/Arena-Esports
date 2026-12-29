@@ -73,7 +73,7 @@ import { RecruitmentService } from '../../recruitment.service';
     .c-green .ico { background: rgba(34, 224, 138, .15); }
     .c-blue .ico { background: rgba(34, 211, 238, .15); }
     .c-orange .ico { background: rgba(251, 191, 36, .15); }
-    @media (max-width: 900px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 900px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .card { padding: 14px; gap: 10px; } }
   `,
 })
 export class DashboardComponent implements OnInit {

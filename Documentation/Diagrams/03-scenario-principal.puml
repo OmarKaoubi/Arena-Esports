@@ -1,0 +1,70 @@
+@startuml 03-scenario-principal
+!include style.iuml
+title Scénario principal : du tournoi à la récompense
+actor "Yacine\n(player)" as P
+actor "Leïla\n(organizer)" as O
+participant "Sites web" as W
+participant "Keycloak" as K
+participant "API Gateway" as G
+participant "Eureka" as E
+participant "match-\ntournament" as M
+queue "RabbitMQ" as Q
+participant "rating" as R
+participant "wallet" as V
+participant "smart-\ntraining" as T
+participant "store-\ninventory" as S
+participant "recruitment" as C
+
+== 1. Connexion et inscription ==
+P -> W : Connexion
+W -> K : OIDC, code + PKCE
+K --> W : jeton JWT (rôle PLAYER)
+P -> W : S'inscrire à la « Coupe express de l'Ariana »
+W -> G : POST /api/tournaments/{id}/register + Bearer
+G -> G : vérifie signature, émetteur, expiration
+G -> E : instances de match-tournament-service
+G -> M : lb://match-tournament-service
+M --> W : 200, 8 inscrits sur 8
+
+== 2. Match joué ==
+O -> W : Tirage, démarrer, score 3 - 1
+W -> G : POST /bracket, PUT /matches/{id}/start puis /finish
+G -> M : rôle ORGANIZER exigé
+M -> M : match et événement enregistrés\ndans la même transaction (outbox)
+M ->> Q : match.finished
+M --> W : 200
+par asynchrone
+  Q ->> R : nouvel ELO
+  Q ->> V : + 50 coins au vainqueur
+  Q ->> T : plan d'entraînement « à refaire »
+  Q ->> C : statistiques du joueur
+end
+
+== 3. Résultat visible ==
+P -> W : Mon profil
+W -> G : GET /api/players/{id}
+G -> M
+M -> E : rating-service ?
+M -> R : OpenFeign GET /api/ratings/players/{id}/all
+R --> M : ELO par jeu
+M --> W : profil + ELO à jour
+
+== 4. Récompense ==
+P -> W : Acheter un objet
+W -> G : POST /api/inventory/purchase
+G -> S
+S -> V : OpenFeign PUT /internal/wallets/player/{id}/debit
+V --> S : nouveau solde (400 si insuffisant)
+S ->> Q : inventory.purchase
+S --> W : 201, objet dans l'inventaire
+
+== 5. Candidature ==
+P -> W : Postuler chez Carthage Eagles
+W -> G : POST /api/applications
+G -> C
+C -> R : OpenFeign : ELO du joueur
+R --> C : ELO suffisant
+C ->> Q : application.submitted
+Q ->> M : notification du recruteur
+C --> W : 201, candidature envoyée
+@enduml
