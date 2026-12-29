@@ -9,6 +9,7 @@ public record FeedbackResponse(
         Long id,
         Long bookingId,
         String playerId,
+        String playerName,      // ⬇️ NOUVEAU
         String coachId,
         Integer rating,
         String comment,
@@ -19,6 +20,7 @@ public record FeedbackResponse(
                 f.getId(),
                 f.getBookingId(),
                 f.getPlayerId(),
+                f.getPlayerName(),
                 f.getCoachId(),
                 f.getRating(),
                 f.getComment(),

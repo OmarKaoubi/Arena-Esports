@@ -22,6 +22,10 @@ public class CoachingOffer {
     @Column(nullable = false)
     private String coachId;
 
+    // ⬇️ NOUVEAU : nom affiché du coach (claim "preferred_username" de son jeton, ex. "coach1")
+    @Column(length = 100)
+    private String coachName;
+
     @Column(nullable = false)
     private Long gameId;
 

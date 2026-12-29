@@ -14,6 +14,7 @@ public record BookingResponse(
         String offerTitle,
         Long slotId,
         String coachId,
+        String coachName,          // ⬇️ NOUVEAU : nom du coach (pris dans l'offre)
         String playerId,
         LocalDateTime startAt,
         LocalDateTime endAt,
@@ -27,7 +28,8 @@ public record BookingResponse(
     public static BookingResponse from(Booking b) {
         return new BookingResponse(
                 b.getId(), b.getOffer().getId(), b.getOffer().getTitle(), b.getSlotId(),
-                b.getCoachId(), b.getPlayerId(), b.getStartAt(), b.getEndAt(), b.getPrice(),
+                b.getCoachId(), b.getOffer().getCoachName(), b.getPlayerId(),
+                b.getStartAt(), b.getEndAt(), b.getPrice(),
                 b.getStatus(), b.getPaymentStatus(), b.getCancelReason(), b.getCancelledBy(),
                 b.getCreatedAt());
     }

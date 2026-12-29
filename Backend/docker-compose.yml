@@ -2,7 +2,7 @@
 # 🎮 ESPORT PLATFORM — toute la plateforme
 # Lancer  (depuis le dossier Backend/) : docker compose up -d --build
 # Arrêter : docker compose down        (ajouter -v pour effacer les données)
-# Secrets : copier .env.example en .env (dans Backend/) et y mettre STRIPE_SECRET_KEY (jamais poussé sur Git)
+# Secrets : copier .env.example en .env (dans Backend/) et y mettre STRIPE_SECRET_KEY, MAIL_USERNAME, MAIL_PASSWORD (jamais poussé sur Git)
 # =========================================================
 name: esport-platform
 
@@ -117,6 +117,8 @@ services:
       SPRING_PROFILES_ACTIVE: docker,stub
       CONFIG_SERVER_URL: http://config-server:8888
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}   # lu dans le fichier .env (jamais sur Git)
+      MAIL_USERNAME: ${MAIL_USERNAME:-}           # ⬇️ NOUVEAU : adresse Gmail d'envoi (dans .env)
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}           # ⬇️ NOUVEAU : mot de passe d'application Gmail (dans .env)
       TZ: Africa/Tunis
     ports:
       - "8084:8084"
@@ -192,7 +194,7 @@ services:
   # 🅰️ Front-end Angular (équipe) — servi par nginx
   # ---------------------------------------------------------
   frontend:
-    build: ../Frontend/esport-front     # ⬇️ MODIFIÉ : le front est à côté de Backend/
+    build: ../Frontend/esport-front     # le front est à côté de Backend/
     ports:
       - "4200:80"                       # http://localhost:4200
     depends_on:

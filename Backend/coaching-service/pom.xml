@@ -90,11 +90,17 @@
             <version>3.0.0</version>
         </dependency>
 
-        <!-- ⬇️ NOUVEAU (Stripe) : paiement des séances en mode test -->
+        <!-- Stripe : paiement des séances en mode test -->
         <dependency>
             <groupId>com.stripe</groupId>
             <artifactId>stripe-java</artifactId>
             <version>33.3.0</version>
+        </dependency>
+
+        <!-- ⬇️ NOUVEAU : e-mail de confirmation de paiement (Gmail SMTP) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
 
         <dependency>

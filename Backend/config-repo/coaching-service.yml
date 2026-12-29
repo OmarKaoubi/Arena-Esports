@@ -19,14 +19,33 @@ spring:
         config:
           default:
             connect-timeout: 3000   # 3 s maximum pour se connecter (service arrêté → échec rapide)
-            # ⬇️ MODIFIÉ : 5 s → 10 s. Dans Docker, le PREMIER appel vers un service qui vient
-            #    de démarrer peut prendre plusieurs secondes (initialisation, 1re requête SQL...)
+            # 5 s → 10 s : dans Docker, le PREMIER appel vers un service qui vient
+            # de démarrer peut prendre plusieurs secondes (initialisation, 1re requête SQL...)
             read-timeout: 10000     # 10 s maximum pour recevoir la réponse
     circuitbreaker:
       resilience4j:
         disable-time-limiter: true  # IMPORTANT : sinon le token JWT est perdu (voir explication)
+  # ⬇️ NOUVEAU — e-mail de confirmation de paiement (Gmail SMTP)
+  #    identifiants lus dans des VARIABLES D'ENVIRONNEMENT (.env), jamais écrits ici
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.connectiontimeout: 5000   # 5 s max : Gmail injoignable → on n'attend pas
+      mail.smtp.timeout: 5000
 
 # Stripe : la clé vient d'une VARIABLE D'ENVIRONNEMENT, jamais écrite ici
 stripe:
   secret-key: ${STRIPE_SECRET_KEY:}
   currency: eur
+
+# ⬇️ NOUVEAU — on ne fait pas dépendre la santé du service de Gmail
+#    (sinon le healthcheck passe DOWN si Gmail est injoignable ou les identifiants vides)
+management:
+  health:
+    mail:
+      enabled: false

@@ -11,6 +11,9 @@ import com.esport.coaching.exception.ForbiddenActionException;
 import com.esport.coaching.exception.ResourceNotFoundException;
 import com.esport.coaching.repository.BookingRepository;
 import com.esport.coaching.repository.FeedbackRepository;
+import org.springframework.security.core.Authentication;                                          // ⬇️ NOUVEAU
+import org.springframework.security.core.context.SecurityContextHolder;                           // ⬇️ NOUVEAU
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken; // ⬇️ NOUVEAU
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -55,6 +58,7 @@ public class FeedbackService {
         Feedback feedback = Feedback.builder()
                 .bookingId(bookingId)
                 .playerId(playerId)
+                .playerName(currentUsername())           // ⬇️ NOUVEAU : "player1" (jeton Keycloak)
                 .coachId(booking.getCoachId())
                 .rating(request.rating())
                 .comment(request.comment())
@@ -76,5 +80,11 @@ public class FeedbackService {
         Double rounded = (average == null) ? null : Math.round(average * 10) / 10.0;
 
         return new CoachRatingResponse(coachId, rounded, feedbacks.size(), feedbacks);
+    }
+
+    // ⬇️ NOUVEAU — nom d'utilisateur du joueur connecté (claim "preferred_username" du jeton Keycloak)
+    private String currentUsername() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return (auth instanceof JwtAuthenticationToken jwt) ? jwt.getToken().getClaimAsString("preferred_username") : null;
     }
 }

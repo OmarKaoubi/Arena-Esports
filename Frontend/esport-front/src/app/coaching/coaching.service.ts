@@ -12,16 +12,20 @@ export class CoachingService {
   // --- Public ---
   offers()                     { return this.http.get<Offer[]>(`${this.base}/offers`); }
   freeSlots(coachId: string)   { return this.http.get<Slot[]>(`${this.base}/coaches/${coachId}/slots`); }
+  schedule(coachId: string)    { return this.http.get<Slot[]>(`${this.base}/coaches/${coachId}/schedule`); }
   coachFeedbacks(coachId: string) { return this.http.get<any>(`${this.base}/coaches/${coachId}/feedbacks`); }
 
   // --- Joueur ---
   book(offerId: number, slotId: number) { return this.http.post<Booking>(`${this.base}/bookings`, { offerId, slotId }); }
   myBookings()                 { return this.http.get<Booking[]>(`${this.base}/bookings/me`); }
   pay(id: number, paymentMethod: string) { return this.http.post<Booking>(`${this.base}/bookings/${id}/pay`, { paymentMethod }); }
-  // ⬇️ NOUVEAU — Stripe Elements
   paymentIntent(id: number)    { return this.http.get<{ clientSecret: string }>(`${this.base}/bookings/${id}/payment-intent`); }
   syncPayment(id: number)      { return this.http.post<Booking>(`${this.base}/bookings/${id}/pay/sync`, {}); }
   cancel(id: number, reason: string)     { return this.http.patch<Booking>(`${this.base}/bookings/${id}/cancel`, { reason }); }
+  // ⬇️ NOUVEAU — noter une séance terminée (note 1 à 5 + commentaire)
+  feedback(id: number, rating: number, comment: string) {
+    return this.http.post<any>(`${this.base}/bookings/${id}/feedback`, { rating, comment });
+  }
 
   // --- Coach ---
   coachBookings()              { return this.http.get<Booking[]>(`${this.base}/bookings/coach`); }

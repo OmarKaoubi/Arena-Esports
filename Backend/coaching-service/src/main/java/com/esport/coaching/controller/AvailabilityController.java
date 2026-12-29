@@ -4,6 +4,7 @@ import com.esport.coaching.dto.SlotRequest;
 import com.esport.coaching.dto.SlotResponse;
 import com.esport.coaching.security.CurrentUser;
 import com.esport.coaching.service.AvailabilityService;
+import com.esport.coaching.service.SlotScheduleService;   // ⬇️ NOUVEAU
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,6 +19,7 @@ import java.util.List;
 public class AvailabilityController {
 
     private final AvailabilityService availabilityService;
+    private final SlotScheduleService slotScheduleService;   // ⬇️ NOUVEAU
 
     // POST /api/coaching/availabilities → COACH publie un créneau
     @PostMapping("/availabilities")
@@ -35,9 +37,15 @@ public class AvailabilityController {
         availabilityService.delete(CurrentUser.id(), id);
     }
 
-    // GET /api/coaching/coaches/{coachId}/slots → public (visiteur)
+    // GET /api/coaching/coaches/{coachId}/slots → public (visiteur) : créneaux LIBRES seulement
     @GetMapping("/coaches/{coachId}/slots")
     public List<SlotResponse> freeSlots(@PathVariable String coachId) {
         return availabilityService.freeSlots(coachId);
+    }
+
+    // ⬇️ NOUVEAU — GET /api/coaching/coaches/{coachId}/schedule → TOUS les créneaux à venir (libres + occupés)
+    @GetMapping("/coaches/{coachId}/schedule")
+    public List<SlotResponse> schedule(@PathVariable String coachId) {
+        return slotScheduleService.upcomingSlots(coachId);
     }
 }
