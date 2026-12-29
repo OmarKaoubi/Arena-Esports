@@ -1,0 +1,28 @@
+digraph G {
+  rankdir=LR; fontname="Helvetica"; node [fontname="Helvetica", shape=box, style="rounded,filled", fillcolor="#f4f1ff", color="#6d28d9"]; edge [fontname="Helvetica", fontsize=10];
+  labelloc=t; label="Architecture finale - microservice Recruitment (réseau Docker esport-net)";
+  front [label="Frontend Angular\n:4200 (nginx)", fillcolor="#e0f2fe", color="#0369a1"];
+  kc [label="Keycloak\n:8180\nrealm esport\nrôles RECRUITER / PLAYER", fillcolor="#fef3c7", color="#b45309"];
+  gw [label="API Gateway\n:8095\nJWT + rôles (401 / 403)\nroutes lb://", fillcolor="#dcfce7", color="#15803d"];
+  eu [label="Eureka Server\n:8761", fillcolor="#dcfce7", color="#15803d"];
+  rec [label="recruitment-service\n:8083\n(MS de Yasmine)", fillcolor="#ede9fe"];
+  db [label="MySQL\nrecruitment_db\n:3310", shape=cylinder, fillcolor="#f3f4f6", color="#374151"];
+  mq [label="RabbitMQ\nesport.events (topic)\n+ esport.exchange (match.finished)\n:5673 / UI :15673", shape=box3d, fillcolor="#ffedd5", color="#c2410c"];
+  mt [label="match-tournament-service\n:8081\n(équipe)", fillcolor="#fce7f3", color="#be185d"];
+  co [label="coaching-service\n(équipe)", fillcolor="#fce7f3", color="#be185d"];
+  front -> kc [label="login (PKCE)\nJWT"];
+  front -> gw [label="HTTP + Bearer JWT"];
+  gw -> kc [label="JWKS\n(valide la signature)", style=dashed];
+  gw -> rec [label="lb://recruitment-service"];
+  gw -> eu [label="découverte", style=dashed];
+  rec -> eu [label="enregistrement", style=dashed];
+  rec -> db [label="JPA"];
+  rec -> mt [label="OpenFeign (synchrone)\nGET /api/tournaments/{id}\nGET /api/ratings/players/{id}", color="#be185d"];
+  rec -> co [label="OpenFeign (synchrone)\n/api/coaching/offers\n/api/coaching/coaches/{id}/slots", color="#be185d"];
+  co -> mq [label="coaching.*", color="#c2410c", style=dashed];
+  rec -> mq [label="publie opening.* / application.* / offer.*\n(consommés par coaching et tournoi)", color="#c2410c"];
+  mq -> rec [label="match.finished", color="#c2410c"];
+  mt -> mq [label="publie match.finished", color="#c2410c", style=dashed];
+  mt -> eu [label="enregistrement", style=dashed];
+  co -> eu [label="enregistrement", style=dashed];
+}

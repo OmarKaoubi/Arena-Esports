@@ -1,0 +1,23 @@
+,
+  "users": [
+    {
+      "username": "admin1",
+      "enabled": true,
+      "email": "admin1@esport.tn",
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "One",
+      "credentials": [ { "type": "password", "value": "admin1", "temporary": false } ],
+      "realmRoles": [ "ADMIN", "default-roles-esport" ]
+    },
+    {
+      "username": "player1",
+      "enabled": true,
+      "email": "player1@esport.tn",
+      "emailVerified": true,
+      "firstName": "Player",
+      "lastName": "One",
+      "credentials": [ { "type": "password", "value": "player1", "temporary": false } ],
+      "realmRoles": [ "PLAYER", "default-roles-esport" ]
+    }
+  ]

@@ -1,0 +1,135 @@
+{
+  "realm": "esport",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "RECRUITER",
+        "description": "Organisation qui publie des offres"
+      },
+      {
+        "name": "PLAYER",
+        "description": "Joueur qui postule"
+      },
+      {
+        "name": "ORGANIZER",
+        "description": "Cree et gere les tournois (match-tournament-service)"
+      },
+      {
+        "name": "COACH",
+        "description": "Coach : offres et creneaux (coaching-service)"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "gateway",
+      "name": "API Gateway",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "gateway-secret",
+      "clientAuthenticatorType": "client-secret",
+      "standardFlowEnabled": true,
+      "serviceAccountsEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "rootUrl": "http://localhost:8095",
+      "baseUrl": "http://localhost:8095",
+      "redirectUris": [
+        "http://localhost:8095/*"
+      ],
+      "webOrigins": [
+        "+"
+      ]
+    },
+    {
+      "clientId": "esport-front",
+      "name": "Angular Recruitment UI",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "rootUrl": "http://localhost:4200",
+      "baseUrl": "http://localhost:4200",
+      "redirectUris": [
+        "http://localhost:4200/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "orga1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Team",
+      "lastName": "Alpha",
+      "email": "orga1@esport.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "orga1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "RECRUITER",
+        "ORGANIZER"
+      ]
+    },
+    {
+      "username": "joueur1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Yasmine",
+      "lastName": "TonNom",
+      "email": "joueur1@esport.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "joueur1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "PLAYER"
+      ]
+    },
+    {
+      "username": "service-account-gateway",
+      "enabled": true,
+      "serviceAccountClientId": "gateway",
+      "realmRoles": [
+        "RECRUITER"
+      ]
+    },
+    {
+      "username": "coach1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Coach",
+      "lastName": "Un",
+      "email": "coach1@esport.local",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "coach1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "COACH"
+      ]
+    }
+  ]
+}

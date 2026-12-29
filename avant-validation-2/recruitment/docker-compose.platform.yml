@@ -1,0 +1,40 @@
+# Recrutement (Yasmine) dans la plateforme, avec Match & Tournoi, Stream, Smart Training, Coaching et Boutique.
+# Fichier autonome : à utiliser SEUL, sans docker-compose.yml. La plateforme (projet "matchtournoi") doit déjà tourner :
+# elle fournit Keycloak (realm esport), Eureka, RabbitMQ et la gateway. Le plus simple : start-all.ps1 de "match tournoi".
+#
+#   docker compose -f docker-compose.platform.yml up -d --build
+#
+# Site : http://localhost:4600. Le port du service n'est pas publié : l'API passe par la gateway
+# (http://localhost:8090/api/openings).
+name: recruitment
+
+services:
+  recruitment-service:
+    build: ./Backend/recruitment-service
+    environment:
+      SPRING_PROFILES_ACTIVE: platform
+      # MySQL local (port 3307)
+      DB_URL: jdbc:mysql://host.docker.internal:3307/recruitment_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      DB_USERNAME: ${APP_DB_USERNAME:-root}
+      DB_PASSWORD: ${APP_DB_PASSWORD:-}
+      RABBIT_USERNAME: ${RABBIT_USERNAME:-guest}
+      RABBIT_PASSWORD: ${RABBIT_PASSWORD:-guest}
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      KEYCLOAK_ISSUER: http://localhost:8180/realms/esport
+      TZ: Africa/Tunis
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    networks: [platform]
+    restart: unless-stopped
+
+  recruitment-frontend:
+    build: ./Frontend/recruitment-ui
+    volumes:
+      # la même image que le projet seul : seule la configuration lue au démarrage change
+      - ./Frontend/recruitment-ui/config.platform.json:/usr/share/nginx/html/config.json:ro
+    ports: ["4600:80"]
+    restart: unless-stopped
+
+networks:
+  platform:
+    name: matchtournoi_default
+    external: true

@@ -1,0 +1,8 @@
+$kind: collection
+description: Offres de coaching, créneaux, réservations (PENDING → CONFIRMED → COMPLETED)
+variables:
+  baseUrl: http://localhost:8084
+auth:
+  type: bearer
+  credentials:
+    token: "{{token}}"

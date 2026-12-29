@@ -1,0 +1,46 @@
+# Microservice « Smart Training & Matching » : autonome, branché sur le réseau de la plateforme (match tournoi).
+#   (cd frontend && npm install && npm run build)
+#   docker compose up -d --build
+name: smart-training
+services:
+  smart-training-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: smart
+      POSTGRES_PASSWORD: ${SMART_DB_PASSWORD:-smart}     # valeur de développement
+      POSTGRES_DB: smart_training
+    volumes: [smart-training-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smart -d smart_training"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  smart-training-api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://smart:${SMART_DB_PASSWORD:-smart}@smart-training-db:5432/smart_training
+      PLATFORM_URL: http://api-gateway:8090
+      KEYCLOAK_ISSUER: http://localhost:8180/realms/esport
+      ACCOUNT_STATUS_URL: http://match-tournament-service:8081
+      JWKS_URL: http://keycloak:8080/realms/esport/protocol/openid-connect/certs
+      RABBIT_URL: amqp://${RABBIT_USERNAME:-guest}:${RABBIT_PASSWORD:-guest}@rabbitmq:5672/%2F
+    ports: ["8000:8000"]
+    depends_on:
+      smart-training-db: { condition: service_healthy }
+    networks: [default, platform]
+    restart: unless-stopped
+
+  smart-training-web:
+    build: ./frontend
+    ports: ["3000:80"]
+    depends_on: [smart-training-api]
+    restart: unless-stopped
+
+networks:
+  platform:
+    name: matchtournoi_default
+    external: true
+
+volumes:
+  smart-training-data:

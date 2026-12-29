@@ -1,0 +1,70 @@
+# =========================================================
+# 🤖 CI — coaching-service (Yosr)
+# À chaque push / pull request qui touche coaching-service :
+#   1) compile + lance les tests unitaires (JUnit 5, Mockito)
+#   2) vérifie que docker-compose.yml est valide
+# =========================================================
+name: CI coaching-service
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - "Backend/coaching-service/**"          # ⬇️ MODIFIÉ : dossier Backend/
+      - "Backend/docker-compose.yml"           # ⬇️ MODIFIÉ
+      - ".github/workflows/coaching-ci.yml"
+  pull_request:
+    paths:
+      - "Backend/coaching-service/**"          # ⬇️ MODIFIÉ
+      - "Backend/docker-compose.yml"           # ⬇️ MODIFIÉ
+      - ".github/workflows/coaching-ci.yml"
+  workflow_dispatch:          # bouton "Run workflow" pour la lancer à la main (démo)
+
+jobs:
+
+  # ---------------------------------------------------------
+  # 1) Build + tests du microservice coaching
+  # ---------------------------------------------------------
+  tests:
+    name: Build & tests (Java 21)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend/coaching-service   # ⬇️ MODIFIÉ
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Java 21 (+ cache Maven)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Rendre mvnw exécutable (fichier venant de Windows)
+        run: chmod +x mvnw
+
+      - name: Compiler et lancer les tests
+        run: ./mvnw -B verify
+
+      - name: Publier le rapport des tests
+        if: always()            # même si un test échoue, on garde le rapport
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapports-tests-coaching
+          path: Backend/coaching-service/target/surefire-reports/   # ⬇️ MODIFIÉ
+
+  # ---------------------------------------------------------
+  # 2) Vérification du docker-compose.yml (syntaxe + variables)
+  # ---------------------------------------------------------
+  compose:
+    name: Validation docker-compose
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Vérifier docker-compose.yml
+        run: docker compose -f Backend/docker-compose.yml config --quiet && echo "✅ docker-compose.yml valide"   # ⬇️ MODIFIÉ

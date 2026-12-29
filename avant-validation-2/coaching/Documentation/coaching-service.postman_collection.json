@@ -1,0 +1,1438 @@
+{
+  "info": {
+    "_postman_id": "08a60043-32a1-47ad-aba6-87ea74c2100e",
+    "name": "Coaching Service API",
+    "description": "Offres de coaching, créneaux, réservations (PENDING → CONFIRMED → COMPLETED)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60292204",
+    "_collection_link": "https://go.postman.co/collection/60292204-08a60043-32a1-47ad-aba6-87ea74c2100e?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "api",
+      "item": [
+        {
+          "name": "coaching",
+          "item": [
+            {
+              "name": "offers",
+              "item": [
+                {
+                  "name": "{id}",
+                  "item": [
+                    {
+                      "name": "get By Id",
+                      "request": {
+                        "method": "GET",
+                        "header": [
+                          {
+                            "key": "Accept",
+                            "value": "*/*"
+                          }
+                        ],
+                        "url": {
+                          "raw": "{{baseUrl}}/api/coaching/offers/:id",
+                          "host": [
+                            "{{baseUrl}}"
+                          ],
+                          "path": [
+                            "api",
+                            "coaching",
+                            "offers",
+                            ":id"
+                          ],
+                          "variable": [
+                            {
+                              "key": "id",
+                              "value": "7896"
+                            }
+                          ]
+                        }
+                      },
+                      "response": [
+                        {
+                          "name": "OK",
+                          "originalRequest": {
+                            "method": "GET",
+                            "header": [
+                              {
+                                "key": "Accept",
+                                "value": "*/*"
+                              },
+                              {
+                                "description": "Added as a part of security scheme: bearer",
+                                "key": "Authorization",
+                                "value": "Bearer <token>"
+                              }
+                            ],
+                            "url": {
+                              "raw": "{{baseUrl}}/api/coaching/offers/:id",
+                              "host": [
+                                "{{baseUrl}}"
+                              ],
+                              "path": [
+                                "api",
+                                "coaching",
+                                "offers",
+                                ":id"
+                              ],
+                              "variable": [
+                                {
+                                  "key": "id",
+                                  "value": "7896"
+                                }
+                              ]
+                            }
+                          },
+                          "status": "OK",
+                          "code": 200,
+                          "_postman_previewlanguage": "text",
+                          "header": [
+                            {
+                              "key": "Content-Type",
+                              "value": "*/*"
+                            }
+                          ],
+                          "cookie": [],
+                          "body": "{\n  \"id\": 7699,\n  \"coachId\": \"string\",\n  \"gameId\": 5618,\n  \"title\": \"string\",\n  \"description\": \"string\",\n  \"level\": \"PRO\",\n  \"price\": 2006.7925250735864,\n  \"durationMinutes\": 2437,\n  \"active\": false,\n  \"createdAt\": \"1985-11-14T16:37:24.637Z\"\n}"
+                        }
+                      ]
+                    },
+                    {
+                      "name": "update",
+                      "request": {
+                        "method": "PUT",
+                        "header": [
+                          {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                          },
+                          {
+                            "key": "Accept",
+                            "value": "*/*"
+                          }
+                        ],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\n  \"durationMinutes\": 33,\n  \"gameId\": 7486,\n  \"level\": \"PRO\",\n  \"price\": 4541.655030659496,\n  \"title\": \"string\",\n  \"description\": \"string\"\n}",
+                          "options": {
+                            "raw": {
+                              "headerFamily": "json",
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": {
+                          "raw": "{{baseUrl}}/api/coaching/offers/:id",
+                          "host": [
+                            "{{baseUrl}}"
+                          ],
+                          "path": [
+                            "api",
+                            "coaching",
+                            "offers",
+                            ":id"
+                          ],
+                          "variable": [
+                            {
+                              "key": "id",
+                              "value": "7896"
+                            }
+                          ]
+                        }
+                      },
+                      "response": [
+                        {
+                          "name": "OK",
+                          "originalRequest": {
+                            "method": "PUT",
+                            "header": [
+                              {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                              },
+                              {
+                                "key": "Accept",
+                                "value": "*/*"
+                              },
+                              {
+                                "description": "Added as a part of security scheme: bearer",
+                                "key": "Authorization",
+                                "value": "Bearer <token>"
+                              }
+                            ],
+                            "body": {
+                              "mode": "raw",
+                              "raw": "{\n  \"durationMinutes\": 33,\n  \"gameId\": 7486,\n  \"level\": \"PRO\",\n  \"price\": 4541.655030659496,\n  \"title\": \"string\",\n  \"description\": \"string\"\n}",
+                              "options": {
+                                "raw": {
+                                  "headerFamily": "json",
+                                  "language": "json"
+                                }
+                              }
+                            },
+                            "url": {
+                              "raw": "{{baseUrl}}/api/coaching/offers/:id",
+                              "host": [
+                                "{{baseUrl}}"
+                              ],
+                              "path": [
+                                "api",
+                                "coaching",
+                                "offers",
+                                ":id"
+                              ],
+                              "variable": [
+                                {
+                                  "key": "id",
+                                  "value": "7896"
+                                }
+                              ]
+                            }
+                          },
+                          "status": "OK",
+                          "code": 200,
+                          "_postman_previewlanguage": "text",
+                          "header": [
+                            {
+                              "key": "Content-Type",
+                              "value": "*/*"
+                            }
+                          ],
+                          "cookie": [],
+                          "body": "{\n  \"id\": 7699,\n  \"coachId\": \"string\",\n  \"gameId\": 5618,\n  \"title\": \"string\",\n  \"description\": \"string\",\n  \"level\": \"PRO\",\n  \"price\": 2006.7925250735864,\n  \"durationMinutes\": 2437,\n  \"active\": false,\n  \"createdAt\": \"1985-11-14T16:37:24.637Z\"\n}"
+                        }
+                      ]
+                    },
+                    {
+                      "name": "delete",
+                      "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                          "raw": "{{baseUrl}}/api/coaching/offers/:id",
+                          "host": [
+                            "{{baseUrl}}"
+                          ],
+                          "path": [
+                            "api",
+                            "coaching",
+                            "offers",
+                            ":id"
+                          ],
+                          "variable": [
+                            {
+                              "key": "id",
+                              "value": "7896"
+                            }
+                          ]
+                        }
+                      },
+                      "response": [
+                        {
+                          "name": "No Content",
+                          "originalRequest": {
+                            "method": "DELETE",
+                            "header": [
+                              {
+                                "description": "Added as a part of security scheme: bearer",
+                                "key": "Authorization",
+                                "value": "Bearer <token>"
+                              }
+                            ],
+                            "url": {
+                              "raw": "{{baseUrl}}/api/coaching/offers/:id",
+                              "host": [
+                                "{{baseUrl}}"
+                              ],
+                              "path": [
+                                "api",
+                                "coaching",
+                                "offers",
+                                ":id"
+                              ],
+                              "variable": [
+                                {
+                                  "key": "id",
+                                  "value": "7896"
+                                }
+                              ]
+                            }
+                          },
+                          "status": "No Content",
+                          "code": 204,
+                          "_postman_previewlanguage": "text",
+                          "header": [],
+                          "cookie": [],
+                          "body": ""
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "find All",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Accept",
+                        "value": "*/*"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/api/coaching/offers",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "coaching",
+                        "offers"
+                      ]
+                    }
+                  },
+                  "response": [
+                    {
+                      "name": "OK",
+                      "originalRequest": {
+                        "method": "GET",
+                        "header": [
+                          {
+                            "key": "Accept",
+                            "value": "*/*"
+                          },
+                          {
+                            "description": "Added as a part of security scheme: bearer",
+                            "key": "Authorization",
+                            "value": "Bearer <token>"
+                          }
+                        ],
+                        "url": {
+                          "raw": "{{baseUrl}}/api/coaching/offers",
+                          "host": [
+                            "{{baseUrl}}"
+                          ],
+                          "path": [
+                            "api",
+                            "coaching",
+                            "offers"
+                          ]
+                        }
+                      },
+                      "status": "OK",
+                      "code": 200,
+                      "_postman_previewlanguage": "text",
+                      "header": [
+                        {
+                          "key": "Content-Type",
+                          "value": "*/*"
+                        }
+                      ],
+                      "cookie": [],
+                      "body": "[\n  {\n    \"id\": 7345,\n    \"coachId\": \"string\",\n    \"gameId\": 2516,\n    \"title\": \"string\",\n    \"description\": \"string\",\n    \"level\": \"PRO\",\n    \"price\": 3501.160102233587,\n    \"durationMinutes\": 5733,\n    \"active\": false,\n    \"createdAt\": \"2000-04-25T03:11:59.416Z\"\n  },\n  {\n    \"id\": 5516,\n    \"coachId\": \"string\",\n    \"gameId\": 5880,\n    \"title\": \"string\",\n    \"description\": \"string\",\n    \"level\": \"INTERMEDIATE\",\n    \"price\": 2674.4401030541785,\n    \"durationMinutes\": 4555,\n    \"active\": true,\n    \"createdAt\": \"1964-12-04T03:27:41.765Z\"\n  }\n]"
+                    }
+                  ]
+                },
+                {
+                  "name": "create",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Accept",
+                        "value": "*/*"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"durationMinutes\": 33,\n  \"gameId\": 7486,\n  \"level\": \"PRO\",\n  \"price\": 4541.655030659496,\n  \"title\": \"string\",\n  \"description\": \"string\"\n}",
+                      "options": {
+                        "raw": {
+                          "headerFamily": "json",
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/api/coaching/offers",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "coaching",
+                        "offers"
+                      ]
+                    }
+                  },
+                  "response": [
+                    {
+                      "name": "Created",
+                      "originalRequest": {
+                        "method": "POST",
+                        "header": [
+                          {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                          },
+                          {
+                            "key": "Accept",
+                            "value": "*/*"
+                          },
+                          {
+                            "description": "Added as a part of security scheme: bearer",
+                            "key": "Authorization",
+                            "value": "Bearer <token>"
+                          }
+                        ],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\n  \"durationMinutes\": 33,\n  \"gameId\": 7486,\n  \"level\": \"PRO\",\n  \"price\": 4541.655030659496,\n  \"title\": \"string\",\n  \"description\": \"string\"\n}",
+                          "options": {
+                            "raw": {
+                              "headerFamily": "json",
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": {
+                          "raw": "{{baseUrl}}/api/coaching/offers",
+                          "host": [
+                            "{{baseUrl}}"
+                          ],
+                          "path": [
+                            "api",
+                            "coaching",
+                            "offers"
+                          ]
+                        }
+                      },
+                      "status": "Created",
+                      "code": 201,
+                      "_postman_previewlanguage": "text",
+                      "header": [
+                        {
+                          "key": "Content-Type",
+                          "value": "*/*"
+                        }
+                      ],
+                      "cookie": [],
+                      "body": "{\n  \"id\": 7699,\n  \"coachId\": \"string\",\n  \"gameId\": 5618,\n  \"title\": \"string\",\n  \"description\": \"string\",\n  \"level\": \"PRO\",\n  \"price\": 2006.7925250735864,\n  \"durationMinutes\": 2437,\n  \"active\": false,\n  \"createdAt\": \"1985-11-14T16:37:24.637Z\"\n}"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "bookings",
+              "item": [
+                {
+                  "name": "{id}",
+                  "item": [
+                    {
+                      "name": "confirm",
+                      "item": [
+                        {
+                          "name": "confirm",
+                          "request": {
+                            "method": "PATCH",
+                            "header": [
+                              {
+                                "key": "Accept",
+                                "value": "*/*"
+                              }
+                            ],
+                            "url": {
+                              "raw": "{{baseUrl}}/api/coaching/bookings/:id/confirm",
+                              "host": [
+                                "{{baseUrl}}"
+                              ],
+                              "path": [
+                                "api",
+                                "coaching",
+                                "bookings",
+                                ":id",
+                                "confirm"
+                              ],
+                              "variable": [
+                                {
+                                  "key": "id",
+                                  "value": "7896"
+                                }
+                              ]
+                            }
+                          },
+                          "response": [
+                            {
+                              "name": "OK",
+                              "originalRequest": {
+                                "method": "PATCH",
+                                "header": [
+                                  {
+                                    "key": "Accept",
+                                    "value": "*/*"
+                                  },
+                                  {
+                                    "description": "Added as a part of security scheme: bearer",
+                                    "key": "Authorization",
+                                    "value": "Bearer <token>"
+                                  }
+                                ],
+                                "url": {
+                                  "raw": "{{baseUrl}}/api/coaching/bookings/:id/confirm",
+                                  "host": [
+                                    "{{baseUrl}}"
+                                  ],
+                                  "path": [
+                                    "api",
+                                    "coaching",
+                                    "bookings",
+                                    ":id",
+                                    "confirm"
+                                  ],
+                                  "variable": [
+                                    {
+                                      "key": "id",
+                                      "value": "7896"
+                                    }
+                                  ]
+                                }
+                              },
+                              "status": "OK",
+                              "code": 200,
+                              "_postman_previewlanguage": "text",
+                              "header": [
+                                {
+                                  "key": "Content-Type",
+                                  "value": "*/*"
+                                }
+                              ],
+                              "cookie": [],
+                              "body": "{\n  \"id\": 8404,\n  \"offerId\": 8743,\n  \"offerTitle\": \"string\",\n  \"slotId\": 5560,\n  \"coachId\": \"string\",\n  \"playerId\": \"string\",\n  \"startAt\": \"1983-05-04T16:35:37.356Z\",\n  \"endAt\": \"2001-05-14T13:24:05.484Z\",\n  \"price\": 110.3056081003262,\n  \"status\": \"CANCELLED\",\n  \"paymentStatus\": \"FAILED\",\n  \"cancelReason\": \"string\",\n  \"cancelledBy\": \"string\",\n  \"createdAt\": \"1959-11-21T18:39:07.489Z\"\n}"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "complete",
+                      "item": [
+                        {
+                          "name": "complete",
+                          "request": {
+                            "method": "PATCH",
+                            "header": [
+                              {
+                                "key": "Accept",
+                                "value": "*/*"
+                              }
+                            ],
+                            "url": {
+                              "raw": "{{baseUrl}}/api/coaching/bookings/:id/complete",
+                              "host": [
+                                "{{baseUrl}}"
+                              ],
+                              "path": [
+                                "api",
+                                "coaching",
+                                "bookings",
+                                ":id",
+                                "complete"
+                              ],
+                              "variable": [
+                                {
+                                  "key": "id",
+                                  "value": "7896"
+                                }
+                              ]
+                            }
+                          },
+                          "response": [
+                            {
+                              "name": "OK",
+                              "originalRequest": {
+                                "method": "PATCH",
+                                "header": [
+                                  {
+                                    "key": "Accept",
+                                    "value": "*/*"
+                                  },
+                                  {
+                                    "description": "Added as a part of security scheme: bearer",
+                                    "key": "Authorization",
+                                    "value": "Bearer <token>"
+                                  }
+                                ],
+                                "url": {
+                                  "raw": "{{baseUrl}}/api/coaching/bookings/:id/complete",
+                                  "host": [
+                                    "{{baseUrl}}"
+                                  ],
+                                  "path": [
+                                    "api",
+                                    "coaching",
+                                    "bookings",
+                                    ":id",
+                                    "complete"
+                                  ],
+                                  "variable": [
+                                    {
+                                      "key": "id",
+                                      "value": "7896"
+                                    }
+                                  ]
+                                }
+                              },
+                              "status": "OK",
+                              "code": 200,
+                              "_postman_previewlanguage": "text",
+                              "header": [
+                                {
+                                  "key": "Content-Type",
+                                  "value": "*/*"
+                                }
+                              ],
+                              "cookie": [],
+                              "body": "{\n  \"id\": 8404,\n  \"offerId\": 8743,\n  \"offerTitle\": \"string\",\n  \"slotId\": 5560,\n  \"coachId\": \"string\",\n  \"playerId\": \"string\",\n  \"startAt\": \"1983-05-04T16:35:37.356Z\",\n  \"endAt\": \"2001-05-14T13:24:05.484Z\",\n  \"price\": 110.3056081003262,\n  \"status\": \"CANCELLED\",\n  \"paymentStatus\": \"FAILED\",\n  \"cancelReason\": \"string\",\n  \"cancelledBy\": \"string\",\n  \"createdAt\": \"1959-11-21T18:39:07.489Z\"\n}"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "cancel",
+                      "item": [
+                        {
+                          "name": "cancel",
+                          "request": {
+                            "method": "PATCH",
+                            "header": [
+                              {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                              },
+                              {
+                                "key": "Accept",
+                                "value": "*/*"
+                              }
+                            ],
+                            "body": {
+                              "mode": "raw",
+                              "raw": "{\n  \"reason\": \"string\"\n}",
+                              "options": {
+                                "raw": {
+                                  "headerFamily": "json",
+                                  "language": "json"
+                                }
+                              }
+                            },
+                            "url": {
+                              "raw": "{{baseUrl}}/api/coaching/bookings/:id/cancel",
+                              "host": [
+                                "{{baseUrl}}"
+                              ],
+                              "path": [
+                                "api",
+                                "coaching",
+                                "bookings",
+                                ":id",
+                                "cancel"
+                              ],
+                              "variable": [
+                                {
+                                  "key": "id",
+                                  "value": "7896"
+                                }
+                              ]
+                            }
+                          },
+                          "response": [
+                            {
+                              "name": "OK",
+                              "originalRequest": {
+                                "method": "PATCH",
+                                "header": [
+                                  {
+                                    "key": "Content-Type",
+                                    "value": "application/json"
+                                  },
+                                  {
+                                    "key": "Accept",
+                                    "value": "*/*"
+                                  },
+                                  {
+                                    "description": "Added as a part of security scheme: bearer",
+                                    "key": "Authorization",
+                                    "value": "Bearer <token>"
+                                  }
+                                ],
+                                "body": {
+                                  "mode": "raw",
+                                  "raw": "{\n  \"reason\": \"string\"\n}",
+                                  "options": {
+                                    "raw": {
+                                      "headerFamily": "json",
+                                      "language": "json"
+                                    }
+                                  }
+                                },
+                                "url": {
+                                  "raw": "{{baseUrl}}/api/coaching/bookings/:id/cancel",
+                                  "host": [
+                                    "{{baseUrl}}"
+                                  ],
+                                  "path": [
+                                    "api",
+                                    "coaching",
+                                    "bookings",
+                                    ":id",
+                                    "cancel"
+                                  ],
+                                  "variable": [
+                                    {
+                                      "key": "id",
+                                      "value": "7896"
+                                    }
+                                  ]
+                                }
+                              },
+                              "status": "OK",
+                              "code": 200,
+                              "_postman_previewlanguage": "text",
+                              "header": [
+                                {
+                                  "key": "Content-Type",
+                                  "value": "*/*"
+                                }
+                              ],
+                              "cookie": [],
+                              "body": "{\n  \"id\": 8404,\n  \"offerId\": 8743,\n  \"offerTitle\": \"string\",\n  \"slotId\": 5560,\n  \"coachId\": \"string\",\n  \"playerId\": \"string\",\n  \"startAt\": \"1983-05-04T16:35:37.356Z\",\n  \"endAt\": \"2001-05-14T13:24:05.484Z\",\n  \"price\": 110.3056081003262,\n  \"status\": \"CANCELLED\",\n  \"paymentStatus\": \"FAILED\",\n  \"cancelReason\": \"string\",\n  \"cancelledBy\": \"string\",\n  \"createdAt\": \"1959-11-21T18:39:07.489Z\"\n}"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "get",
+                      "request": {
+                        "method": "GET",
+                        "header": [
+                          {
+                            "key": "Accept",
+                            "value": "*/*"
+                          }
+                        ],
+                        "url": {
+                          "raw": "{{baseUrl}}/api/coaching/bookings/:id",
+                          "host": [
+                            "{{baseUrl}}"
+                          ],
+                          "path": [
+                            "api",
+                            "coaching",
+                            "bookings",
+                            ":id"
+                          ],
+                          "variable": [
+                            {
+                              "key": "id",
+                              "value": "7896"
+                            }
+                          ]
+                        }
+                      },
+                      "response": [
+                        {
+                          "name": "OK",
+                          "originalRequest": {
+                            "method": "GET",
+                            "header": [
+                              {
+                                "key": "Accept",
+                                "value": "*/*"
+                              },
+                              {
+                                "description": "Added as a part of security scheme: bearer",
+                                "key": "Authorization",
+                                "value": "Bearer <token>"
+                              }
+                            ],
+                            "url": {
+                              "raw": "{{baseUrl}}/api/coaching/bookings/:id",
+                              "host": [
+                                "{{baseUrl}}"
+                              ],
+                              "path": [
+                                "api",
+                                "coaching",
+                                "bookings",
+                                ":id"
+                              ],
+                              "variable": [
+                                {
+                                  "key": "id",
+                                  "value": "7896"
+                                }
+                              ]
+                            }
+                          },
+                          "status": "OK",
+                          "code": 200,
+                          "_postman_previewlanguage": "text",
+                          "header": [
+                            {
+                              "key": "Content-Type",
+                              "value": "*/*"
+                            }
+                          ],
+                          "cookie": [],
+                          "body": "{\n  \"id\": 8404,\n  \"offerId\": 8743,\n  \"offerTitle\": \"string\",\n  \"slotId\": 5560,\n  \"coachId\": \"string\",\n  \"playerId\": \"string\",\n  \"startAt\": \"1983-05-04T16:35:37.356Z\",\n  \"endAt\": \"2001-05-14T13:24:05.484Z\",\n  \"price\": 110.3056081003262,\n  \"status\": \"CANCELLED\",\n  \"paymentStatus\": \"FAILED\",\n  \"cancelReason\": \"string\",\n  \"cancelledBy\": \"string\",\n  \"createdAt\": \"1959-11-21T18:39:07.489Z\"\n}"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "me",
+                  "item": [
+                    {
+                      "name": "my Bookings",
+                      "request": {
+                        "method": "GET",
+                        "header": [
+                          {
+                            "key": "Accept",
+                            "value": "*/*"
+                          }
+                        ],
+                        "url": {
+                          "raw": "{{baseUrl}}/api/coaching/bookings/me",
+                          "host": [
+                            "{{baseUrl}}"
+                          ],
+                          "path": [
+                            "api",
+                            "coaching",
+                            "bookings",
+                            "me"
+                          ]
+                        }
+                      },
+                      "response": [
+                        {
+                          "name": "OK",
+                          "originalRequest": {
+                            "method": "GET",
+                            "header": [
+                              {
+                                "key": "Accept",
+                                "value": "*/*"
+                              },
+                              {
+                                "description": "Added as a part of security scheme: bearer",
+                                "key": "Authorization",
+                                "value": "Bearer <token>"
+                              }
+                            ],
+                            "url": {
+                              "raw": "{{baseUrl}}/api/coaching/bookings/me",
+                              "host": [
+                                "{{baseUrl}}"
+                              ],
+                              "path": [
+                                "api",
+                                "coaching",
+                                "bookings",
+                                "me"
+                              ]
+                            }
+                          },
+                          "status": "OK",
+                          "code": 200,
+                          "_postman_previewlanguage": "text",
+                          "header": [
+                            {
+                              "key": "Content-Type",
+                              "value": "*/*"
+                            }
+                          ],
+                          "cookie": [],
+                          "body": "[\n  {\n    \"id\": 8014,\n    \"offerId\": 6774,\n    \"offerTitle\": \"string\",\n    \"slotId\": 2287,\n    \"coachId\": \"string\",\n    \"playerId\": \"string\",\n    \"startAt\": \"1953-02-19T20:46:07.436Z\",\n    \"endAt\": \"2022-04-17T08:08:59.092Z\",\n    \"price\": 1216.926115928697,\n    \"status\": \"COMPLETED\",\n    \"paymentStatus\": \"FAILED\",\n    \"cancelReason\": \"string\",\n    \"cancelledBy\": \"string\",\n    \"createdAt\": \"2014-05-13T02:21:10.222Z\"\n  },\n  {\n    \"id\": 2721,\n    \"offerId\": 7121,\n    \"offerTitle\": \"string\",\n    \"slotId\": 2580,\n    \"coachId\": \"string\",\n    \"playerId\": \"string\",\n    \"startAt\": \"1966-07-21T08:20:52.320Z\",\n    \"endAt\": \"1987-12-23T12:54:27.855Z\",\n    \"price\": 6257.181648090407,\n    \"status\": \"CANCELLED\",\n    \"paymentStatus\": \"PAID\",\n    \"cancelReason\": \"string\",\n    \"cancelledBy\": \"string\",\n    \"createdAt\": \"2017-12-16T11:38:38.216Z\"\n  }\n]"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "coach",
+                  "item": [
+                    {
+                      "name": "coach Bookings",
+                      "request": {
+                        "method": "GET",
+                        "header": [
+                          {
+                            "key": "Accept",
+                            "value": "*/*"
+                          }
+                        ],
+                        "url": {
+                          "raw": "{{baseUrl}}/api/coaching/bookings/coach",
+                          "host": [
+                            "{{baseUrl}}"
+                          ],
+                          "path": [
+                            "api",
+                            "coaching",
+                            "bookings",
+                            "coach"
+                          ]
+                        }
+                      },
+                      "response": [
+                        {
+                          "name": "OK",
+                          "originalRequest": {
+                            "method": "GET",
+                            "header": [
+                              {
+                                "key": "Accept",
+                                "value": "*/*"
+                              },
+                              {
+                                "description": "Added as a part of security scheme: bearer",
+                                "key": "Authorization",
+                                "value": "Bearer <token>"
+                              }
+                            ],
+                            "url": {
+                              "raw": "{{baseUrl}}/api/coaching/bookings/coach",
+                              "host": [
+                                "{{baseUrl}}"
+                              ],
+                              "path": [
+                                "api",
+                                "coaching",
+                                "bookings",
+                                "coach"
+                              ]
+                            }
+                          },
+                          "status": "OK",
+                          "code": 200,
+                          "_postman_previewlanguage": "text",
+                          "header": [
+                            {
+                              "key": "Content-Type",
+                              "value": "*/*"
+                            }
+                          ],
+                          "cookie": [],
+                          "body": "[\n  {\n    \"id\": 8014,\n    \"offerId\": 6774,\n    \"offerTitle\": \"string\",\n    \"slotId\": 2287,\n    \"coachId\": \"string\",\n    \"playerId\": \"string\",\n    \"startAt\": \"1953-02-19T20:46:07.436Z\",\n    \"endAt\": \"2022-04-17T08:08:59.092Z\",\n    \"price\": 1216.926115928697,\n    \"status\": \"COMPLETED\",\n    \"paymentStatus\": \"FAILED\",\n    \"cancelReason\": \"string\",\n    \"cancelledBy\": \"string\",\n    \"createdAt\": \"2014-05-13T02:21:10.222Z\"\n  },\n  {\n    \"id\": 2721,\n    \"offerId\": 7121,\n    \"offerTitle\": \"string\",\n    \"slotId\": 2580,\n    \"coachId\": \"string\",\n    \"playerId\": \"string\",\n    \"startAt\": \"1966-07-21T08:20:52.320Z\",\n    \"endAt\": \"1987-12-23T12:54:27.855Z\",\n    \"price\": 6257.181648090407,\n    \"status\": \"CANCELLED\",\n    \"paymentStatus\": \"PAID\",\n    \"cancelReason\": \"string\",\n    \"cancelledBy\": \"string\",\n    \"createdAt\": \"2017-12-16T11:38:38.216Z\"\n  }\n]"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "book",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Accept",
+                        "value": "*/*"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"offerId\": 4761,\n  \"slotId\": 579\n}",
+                      "options": {
+                        "raw": {
+                          "headerFamily": "json",
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/api/coaching/bookings",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "coaching",
+                        "bookings"
+                      ]
+                    }
+                  },
+                  "response": [
+                    {
+                      "name": "Created",
+                      "originalRequest": {
+                        "method": "POST",
+                        "header": [
+                          {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                          },
+                          {
+                            "key": "Accept",
+                            "value": "*/*"
+                          },
+                          {
+                            "description": "Added as a part of security scheme: bearer",
+                            "key": "Authorization",
+                            "value": "Bearer <token>"
+                          }
+                        ],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\n  \"offerId\": 4761,\n  \"slotId\": 579\n}",
+                          "options": {
+                            "raw": {
+                              "headerFamily": "json",
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": {
+                          "raw": "{{baseUrl}}/api/coaching/bookings",
+                          "host": [
+                            "{{baseUrl}}"
+                          ],
+                          "path": [
+                            "api",
+                            "coaching",
+                            "bookings"
+                          ]
+                        }
+                      },
+                      "status": "Created",
+                      "code": 201,
+                      "_postman_previewlanguage": "text",
+                      "header": [
+                        {
+                          "key": "Content-Type",
+                          "value": "*/*"
+                        }
+                      ],
+                      "cookie": [],
+                      "body": "{\n  \"id\": 8404,\n  \"offerId\": 8743,\n  \"offerTitle\": \"string\",\n  \"slotId\": 5560,\n  \"coachId\": \"string\",\n  \"playerId\": \"string\",\n  \"startAt\": \"1983-05-04T16:35:37.356Z\",\n  \"endAt\": \"2001-05-14T13:24:05.484Z\",\n  \"price\": 110.3056081003262,\n  \"status\": \"CANCELLED\",\n  \"paymentStatus\": \"FAILED\",\n  \"cancelReason\": \"string\",\n  \"cancelledBy\": \"string\",\n  \"createdAt\": \"1959-11-21T18:39:07.489Z\"\n}"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "availabilities",
+              "item": [
+                {
+                  "name": "{id}",
+                  "item": [
+                    {
+                      "name": "delete 1",
+                      "request": {
+                        "method": "DELETE",
+                        "header": [],
+                        "url": {
+                          "raw": "{{baseUrl}}/api/coaching/availabilities/:id",
+                          "host": [
+                            "{{baseUrl}}"
+                          ],
+                          "path": [
+                            "api",
+                            "coaching",
+                            "availabilities",
+                            ":id"
+                          ],
+                          "variable": [
+                            {
+                              "key": "id",
+                              "value": "7896"
+                            }
+                          ]
+                        }
+                      },
+                      "response": [
+                        {
+                          "name": "No Content",
+                          "originalRequest": {
+                            "method": "DELETE",
+                            "header": [
+                              {
+                                "description": "Added as a part of security scheme: bearer",
+                                "key": "Authorization",
+                                "value": "Bearer <token>"
+                              }
+                            ],
+                            "url": {
+                              "raw": "{{baseUrl}}/api/coaching/availabilities/:id",
+                              "host": [
+                                "{{baseUrl}}"
+                              ],
+                              "path": [
+                                "api",
+                                "coaching",
+                                "availabilities",
+                                ":id"
+                              ],
+                              "variable": [
+                                {
+                                  "key": "id",
+                                  "value": "7896"
+                                }
+                              ]
+                            }
+                          },
+                          "status": "No Content",
+                          "code": 204,
+                          "_postman_previewlanguage": "text",
+                          "header": [],
+                          "cookie": [],
+                          "body": ""
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "create 1",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "Accept",
+                        "value": "*/*"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"endAt\": \"1970-07-24T16:37:21.530Z\",\n  \"startAt\": \"1976-08-15T15:49:29.525Z\"\n}",
+                      "options": {
+                        "raw": {
+                          "headerFamily": "json",
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{baseUrl}}/api/coaching/availabilities",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "api",
+                        "coaching",
+                        "availabilities"
+                      ]
+                    }
+                  },
+                  "response": [
+                    {
+                      "name": "Created",
+                      "originalRequest": {
+                        "method": "POST",
+                        "header": [
+                          {
+                            "key": "Content-Type",
+                            "value": "application/json"
+                          },
+                          {
+                            "key": "Accept",
+                            "value": "*/*"
+                          },
+                          {
+                            "description": "Added as a part of security scheme: bearer",
+                            "key": "Authorization",
+                            "value": "Bearer <token>"
+                          }
+                        ],
+                        "body": {
+                          "mode": "raw",
+                          "raw": "{\n  \"endAt\": \"1970-07-24T16:37:21.530Z\",\n  \"startAt\": \"1976-08-15T15:49:29.525Z\"\n}",
+                          "options": {
+                            "raw": {
+                              "headerFamily": "json",
+                              "language": "json"
+                            }
+                          }
+                        },
+                        "url": {
+                          "raw": "{{baseUrl}}/api/coaching/availabilities",
+                          "host": [
+                            "{{baseUrl}}"
+                          ],
+                          "path": [
+                            "api",
+                            "coaching",
+                            "availabilities"
+                          ]
+                        }
+                      },
+                      "status": "Created",
+                      "code": 201,
+                      "_postman_previewlanguage": "text",
+                      "header": [
+                        {
+                          "key": "Content-Type",
+                          "value": "*/*"
+                        }
+                      ],
+                      "cookie": [],
+                      "body": "{\n  \"id\": 3792,\n  \"coachId\": \"string\",\n  \"startAt\": \"2022-05-31T17:02:35.470Z\",\n  \"endAt\": \"1962-08-07T15:51:19.092Z\",\n  \"booked\": false\n}"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "coaches",
+              "item": [
+                {
+                  "name": "{coachId}",
+                  "item": [
+                    {
+                      "name": "slots",
+                      "item": [
+                        {
+                          "name": "free Slots",
+                          "request": {
+                            "method": "GET",
+                            "header": [
+                              {
+                                "key": "Accept",
+                                "value": "*/*"
+                              }
+                            ],
+                            "url": {
+                              "raw": "{{baseUrl}}/api/coaching/coaches/:coachId/slots",
+                              "host": [
+                                "{{baseUrl}}"
+                              ],
+                              "path": [
+                                "api",
+                                "coaching",
+                                "coaches",
+                                ":coachId",
+                                "slots"
+                              ],
+                              "variable": [
+                                {
+                                  "key": "coachId",
+                                  "value": "string"
+                                }
+                              ]
+                            }
+                          },
+                          "response": [
+                            {
+                              "name": "OK",
+                              "originalRequest": {
+                                "method": "GET",
+                                "header": [
+                                  {
+                                    "key": "Accept",
+                                    "value": "*/*"
+                                  },
+                                  {
+                                    "description": "Added as a part of security scheme: bearer",
+                                    "key": "Authorization",
+                                    "value": "Bearer <token>"
+                                  }
+                                ],
+                                "url": {
+                                  "raw": "{{baseUrl}}/api/coaching/coaches/:coachId/slots",
+                                  "host": [
+                                    "{{baseUrl}}"
+                                  ],
+                                  "path": [
+                                    "api",
+                                    "coaching",
+                                    "coaches",
+                                    ":coachId",
+                                    "slots"
+                                  ],
+                                  "variable": [
+                                    {
+                                      "key": "coachId",
+                                      "value": "string"
+                                    }
+                                  ]
+                                }
+                              },
+                              "status": "OK",
+                              "code": 200,
+                              "_postman_previewlanguage": "text",
+                              "header": [
+                                {
+                                  "key": "Content-Type",
+                                  "value": "*/*"
+                                }
+                              ],
+                              "cookie": [],
+                              "body": "[\n  {\n    \"id\": 6891,\n    \"coachId\": \"string\",\n    \"startAt\": \"1983-11-01T18:26:17.077Z\",\n    \"endAt\": \"1955-09-02T15:54:08.464Z\",\n    \"booked\": true\n  },\n  {\n    \"id\": 9557,\n    \"coachId\": \"string\",\n    \"startAt\": \"1948-04-10T22:30:21.235Z\",\n    \"endAt\": \"1995-10-29T14:54:46.429Z\",\n    \"booked\": true\n  }\n]"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Token (player1)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"token\", pm.response.json().access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "password"
+            },
+            {
+              "key": "client_id",
+              "value": "esport-front"
+            },
+            {
+              "key": "username",
+              "value": "player1"
+            },
+            {
+              "key": "password",
+              "value": "password"
+            }
+          ]
+        },
+        "url": {
+          "raw": "http://localhost:8180/realms/esport/protocol/openid-connect/token",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8180",
+          "path": [
+            "realms",
+            "esport",
+            "protocol",
+            "openid-connect",
+            "token"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Token (coach1)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"token\", pm.response.json().access_token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "password"
+            },
+            {
+              "key": "client_id",
+              "value": "esport-front"
+            },
+            {
+              "key": "username",
+              "value": "coach1"
+            },
+            {
+              "key": "password",
+              "value": "password"
+            }
+          ]
+        },
+        "url": {
+          "raw": "http://localhost:8180/realms/esport/protocol/openid-connect/token",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8180",
+          "path": [
+            "realms",
+            "esport",
+            "protocol",
+            "openid-connect",
+            "token"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8084"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ]
+}

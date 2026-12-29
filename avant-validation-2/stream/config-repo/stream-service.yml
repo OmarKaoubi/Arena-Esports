@@ -1,0 +1,8 @@
+# Shared by every profile of STREAM-SERVICE
+server:
+  forward-headers-strategy: framework
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

@@ -1,0 +1,72 @@
+# STREAM inside the esport platform, with Match & Tournament and Smart Training.
+# Use it WITH docker-compose.yml. The platform (project "matchtournoi") must be running first: it provides
+# RabbitMQ, Keycloak (realm "esport"), Eureka and the API gateway, so those of docker-compose.yml are not started here.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.platform.yml up -d --build stream-frontend
+#
+# Site: http://localhost:4300. The API is reached through the gateway only: http://localhost:8090/api/streams
+services:
+  stream-service:
+    build:
+      context: .
+      args: { MODULE: stream-service }
+    # 8085 is not published: /internal/** (MediaMTX) stays on the Docker network
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/stream_db
+      REDIS_HOST: redis
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USERNAME: ${RABBIT_USERNAME:-guest}
+      RABBITMQ_PASSWORD: ${RABBIT_PASSWORD:-guest}
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      # On two networks: register the name, because the first IP address may be the wrong one for the gateway
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
+      EUREKA_INSTANCE_HOSTNAME: stream-service
+      EUREKA_INSTANCE_LEASE_RENEWAL_INTERVAL_IN_SECONDS: 5
+      SPRING_CLOUD_CONFIG_ENABLED: "false"          # everything it needs is here
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      # Tokens are issued for the browser's address, the public keys are read on the Docker network
+      KEYCLOAK_ISSUER_URI: http://localhost:8180/realms/esport
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/esport/protocol/openid-connect/certs
+      # OBS does not go through the gateway: blocked accounts are checked here too
+      APP_ACCOUNT_STATUS_URL: http://match-tournament-service:8081
+      ALLOWED_ORIGINS: ${STREAM_ORIGINS:-http://localhost:4300}
+      TWITCH_PARENT: ${TWITCH_PARENT:-localhost}
+      MEDIA_API_URL: http://mediamtx:9997
+      MEDIA_PLAYBACK_URL: http://mediamtx:9996
+      MEDIA_RTMP_URL: rtmp://${MEDIA_PUBLIC_NAME:-localhost}:1935
+      MEDIA_WEBRTC_URL: http://${MEDIA_PUBLIC_NAME:-localhost}:8889
+      MEDIA_HLS_URL: http://${MEDIA_PUBLIC_NAME:-localhost}:${MEDIA_HLS_PORT:-8887}
+      MEDIA_INTERNAL_SECRET: ${MEDIA_INTERNAL_SECRET:-local-media-secret}
+      MEDIA_REPLAY_DIR: /data/replays
+    volumes: ["./data/replays:/data/replays"]       # same folder as outside Docker
+    depends_on: [postgres, redis]
+    networks: [default, platform]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8085/actuator/health/liveness"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 20s
+    restart: unless-stopped
+
+  stream-frontend:
+    build: ./stream-frontend
+    ports: ["${STREAM_WEB_PORT:-4300}:80"]
+    depends_on: [stream-service, mediamtx]
+    networks: [platform]
+    restart: unless-stopped
+
+  mediamtx:
+    environment:
+      MTX_AUTHHTTPADDRESS: "http://mediamtx:${MEDIA_INTERNAL_SECRET:-local-media-secret}@stream-service:8085/internal/mediamtx/auth"
+      STREAM_EVENTS_URL: "http://mediamtx:${MEDIA_INTERNAL_SECRET:-local-media-secret}@stream-service:8085/internal/mediamtx/events"
+      MTX_WEBRTCALLOWORIGINS: "${STREAM_ORIGINS:-http://localhost:4300}"
+      MTX_HLSALLOWORIGINS: "${STREAM_ORIGINS:-http://localhost:4300}"
+
+  postgres: { restart: unless-stopped }
+  redis: { restart: unless-stopped }
+
+networks:
+  platform:
+    name: matchtournoi_default
+    external: true

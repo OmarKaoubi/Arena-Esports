@@ -1,0 +1,14 @@
+target/
+.idea/
+*.iml
+.vscode/
+httpRequests/
+.env
+*.log
+.logs/
+node_modules/
+.angular/
+keycloak/data-backup/
+dist/
+__pycache__/
+*.pyc

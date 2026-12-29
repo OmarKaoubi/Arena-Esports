@@ -1,0 +1,26 @@
+### Créer un tournoi
+POST http://localhost:8090/match-tournament-service/api/tournaments
+Content-Type: application/json
+
+{
+  "name": "Spring Cup",
+  "gameId": 1,
+  "startDate": "2026-12-20T18:00:00",
+  "endDate": "2026-12-21T22:00:00",
+  "maxParticipants": 16
+}
+
+### Ouvrir le tournoi 1
+PUT http://localhost:8090/match-tournament-service/api/tournaments/1/open
+
+### Tournoi inexistant (404 attendu)
+GET http://localhost:8090/match-tournament-service/api/tournaments/999
+
+### Données invalides (400 attendu)
+POST http://localhost:8090/match-tournament-service/api/tournaments
+Content-Type: application/json
+
+{
+  "name": "",
+  "gameId": null
+}

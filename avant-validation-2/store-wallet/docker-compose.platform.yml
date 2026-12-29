@@ -1,0 +1,58 @@
+# Wallet et Store (Arij) dans la plateforme, avec Match & Tournoi, Stream, Smart Training et Coaching.
+# Fichier autonome : à utiliser SEUL, sans docker-compose.yml. La plateforme (projet "matchtournoi") doit déjà tourner :
+# elle fournit Keycloak (realm esport), Eureka, RabbitMQ et la gateway. Le plus simple : start-all.ps1 de "match tournoi".
+#
+#   (cd wallet-service && ./mvnw -DskipTests package) ; idem pour store-inventory-service
+#   docker compose -f docker-compose.platform.yml up -d --build
+#
+# Site : http://localhost:4500. Les ports des deux services ne sont pas publiés : l'API passe par la gateway
+# (http://localhost:8090/api/store/items), qui refuse /internal/** (débit et crédit entre microservices).
+name: store
+
+x-service: &service
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  networks: [platform]
+  restart: unless-stopped
+
+x-env: &env
+  SPRING_PROFILES_ACTIVE: platform
+  DB_USERNAME: ${APP_DB_USERNAME:-root}
+  DB_PASSWORD: ${APP_DB_PASSWORD:-}
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_USER: ${RABBIT_USERNAME:-guest}
+  RABBITMQ_PASSWORD: ${RABBIT_PASSWORD:-guest}
+  EUREKA_URL: http://eureka-server:8761/eureka/
+  KEYCLOAK_ISSUER: http://localhost:8180/realms/esport
+  TZ: Africa/Tunis
+
+services:
+  wallet-service:
+    <<: *service
+    build: ./wallet-service
+    environment:
+      <<: *env
+      INSTANCE_HOSTNAME: wallet-service
+      DB_URL: jdbc:mysql://host.docker.internal:3307/wallet_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      WELCOME_COINS: ${WELCOME_COINS:-500}         # à l'ouverture d'un portefeuille
+      MATCH_WIN_COINS: ${MATCH_WIN_COINS:-50}      # à chaque match gagné
+
+  store-inventory-service:
+    <<: *service
+    build: ./store-inventory-service
+    environment:
+      <<: *env
+      INSTANCE_HOSTNAME: store-inventory-service
+      DB_URL: jdbc:mysql://host.docker.internal:3307/store_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+    depends_on: [wallet-service]
+
+  store-frontend:
+    build:
+      context: ./frontend
+      args: { CONFIGURATION: platform }
+    ports: ["4500:80"]
+    restart: unless-stopped
+
+networks:
+  platform:
+    name: matchtournoi_default
+    external: true

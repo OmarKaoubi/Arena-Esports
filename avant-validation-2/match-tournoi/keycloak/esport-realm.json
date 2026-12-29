@@ -1,0 +1,235 @@
+{
+  "realm": "esport",
+  "enabled": true,
+  "displayName": "NexusPlay",
+  "registrationAllowed": true,
+  "loginWithEmailAllowed": true,
+  "resetPasswordAllowed": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 900,
+  "defaultRole": {
+    "name": "default-roles-esport"
+  },
+  "roles": {
+    "realm": [
+      {
+        "name": "ADMIN",
+        "description": "Administrateur de la plateforme"
+      },
+      {
+        "name": "ORGANIZER",
+        "description": "Organise tournois et matchs"
+      },
+      {
+        "name": "PLAYER",
+        "description": "Joueur"
+      },
+      {
+        "name": "COACH",
+        "description": "Propose des séances de coaching"
+      },
+      {
+        "name": "RECRUITER",
+        "description": "Publie des offres de recrutement"
+      },
+      {
+        "name": "default-roles-esport",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "PLAYER"
+          ]
+        }
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "recruitment-web",
+      "name": "Recrutement",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:4600/*"],
+      "webOrigins": ["http://localhost:4600"],
+      "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "http://localhost:4600/*" }
+    },
+    {
+      "clientId": "store-web",
+      "name": "Boutique",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:4500/*"],
+      "webOrigins": ["http://localhost:4500"],
+      "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "http://localhost:4500/*" }
+    },
+    {
+      "clientId": "coaching-web",
+      "name": "Coaching",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:4400/*"],
+      "webOrigins": ["http://localhost:4400"],
+      "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "http://localhost:4400/*" }
+    },
+    {
+      "clientId": "stream-web",
+      "name": "Arena Live (Stream)",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:4300/*"],
+      "webOrigins": ["http://localhost:4300"],
+      "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "http://localhost:4300/*" }
+    },
+    {
+      "clientId": "smart-training-web",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:3000/*"],
+      "webOrigins": ["http://localhost:3000"],
+      "attributes": { "pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "http://localhost:3000/*" }
+    },
+    {
+      "clientId": "esport-web",
+      "name": "NexusPlay (Angular)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "http://localhost:4200/*",
+        "http://localhost:8080/*"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      }
+    },
+    {
+      "clientId": "esport-admin-service",
+      "name": "NexusPlay admin service (gestion des comptes)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "esport-admin-secret-dev",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    }
+  ],
+  "users": [
+    {
+      "username": "admin",
+      "email": "admin@esport.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Ada",
+      "lastName": "Admin",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ADMIN",
+        "ORGANIZER",
+        "PLAYER"
+      ]
+    },
+    {
+      "username": "organizer",
+      "email": "organizer@esport.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Oscar",
+      "lastName": "Organizer",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "organizer",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ORGANIZER",
+        "PLAYER"
+      ]
+    },
+    {
+      "username": "player",
+      "email": "player@esport.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Paul",
+      "lastName": "Player",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "player",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "PLAYER"
+      ]
+    },
+    {
+      "username": "coach",
+      "email": "coach@esport.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Anis",
+      "lastName": "Khelifi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "coach",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "COACH",
+        "PLAYER"
+      ]
+    },
+    {
+      "username": "recruiter",
+      "email": "recruiter@esport.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Salma",
+      "lastName": "Trabelsi",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "recruiter",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "RECRUITER",
+        "PLAYER"
+      ]
+    },
+    {
+      "username": "service-account-esport-admin-service",
+      "enabled": true,
+      "serviceAccountClientId": "esport-admin-service",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users"
+        ]
+      }
+    }
+  ]
+}

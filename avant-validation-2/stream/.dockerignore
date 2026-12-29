@@ -1,0 +1,11 @@
+**/target
+.idea
+*.iml
+.git
+
+# not needed to build the Java modules
+stream-frontend
+data
+infra
+config-repo
+tools

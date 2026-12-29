@@ -1,0 +1,74 @@
+# Microservices REELS des collegues, lances dans le meme reseau Docker que Recruitment.
+# Leur code n'est PAS modifie : on le construit tel quel depuis leurs dossiers.
+#
+#   1) Dezipper leurs archives a cote de ce projet, par exemple :
+#        ../Arena-Esports-yosr-platform/Backend/coaching-service
+#        ../Arena-Esports-match_tournoi/match-tournoi/match-tournament-service
+#      (sinon definir COACHING_PATH et TOURNAMENT_PATH, voir plus bas)
+#   2) Lancer :
+#        docker compose -f docker-compose.yml -f docker-compose.partners.yml up --build
+#
+# Ports : coaching-service 8084, match-tournament-service 8081.
+# Securite : en mode securise (ESPORT_SECURITY_ENABLED=true), utilisez le token d'un utilisateur
+# ayant le role attendu par le service (orga1 = RECRUITER + ORGANIZER, coach1 = COACH).
+
+services:
+
+  match-tournament-service:
+    build:
+      context: ${TOURNAMENT_PATH:-../Arena-Esports-match_tournoi/match-tournoi/match-tournament-service}
+      # Ce service n'a pas de Dockerfile : on le fournit ici, sans toucher a son dossier.
+      dockerfile_inline: |
+        FROM maven:3.9-eclipse-temurin-21 AS build
+        WORKDIR /app
+        COPY pom.xml .
+        RUN mvn -q dependency:go-offline
+        COPY src ./src
+        RUN mvn -q clean package -DskipTests
+        FROM eclipse-temurin:21-jre
+        WORKDIR /app
+        COPY --from=build /app/target/*.jar app.jar
+        ENTRYPOINT ["java", "-jar", "app.jar"]
+    container_name: esport-match-tournament
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    ports:
+      - "8081:8081"
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/match_tournament_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: root
+      DB_PASSWORD: ""
+      RABBIT_HOST: rabbitmq
+      RABBIT_PORT: "5672"
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_PREFER_IPADDRESS: "true"
+      # iss du jeton = http://localhost:8180/realms/esport ; les cles sont lues sur Keycloak via le reseau Docker
+      KEYCLOAK_ISSUER: http://localhost:8180/realms/esport
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8080/realms/esport/protocol/openid-connect/certs
+
+  coaching-service:
+    build: ${COACHING_PATH:-../Arena-Esports-yosr-platform/Backend/coaching-service}
+    container_name: esport-coaching
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    ports:
+      - "8084:8084"
+    environment:
+      # Pas de Config Server dans ce projet : on fournit par variables ce que config-repo apporte (exchange commun, Eureka, RabbitMQ, JWT)
+      SPRING_CONFIG_IMPORT: "optional:configserver:"
+      SPRING_CLOUD_CONFIG_ENABLED: "false"
+      ESPORT_EVENTS_EXCHANGE: esport.events
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: "5672"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_PREFER_IPADDRESS: "true"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8080/realms/esport/protocol/openid-connect/certs
+      STRIPE_SECRET_KEY: ""

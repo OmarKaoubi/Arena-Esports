@@ -1,0 +1,71 @@
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <button type="button" class="icon-btn menu-btn" aria-label="Menu" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())"><app-icon name="menu" /></button>
+  <a class="brand" routerLink="/streams"><span class="brand-mark" aria-hidden="true"></span>Arena<span class="brand-sub">Live</span></a>
+  <form class="search" role="search" (submit)="search($event, box.value)">
+    <app-icon name="search" />
+    <input #box type="search" placeholder="Search streams or streamers" aria-label="Search streams or streamers" />
+  </form>
+  <div class="account">
+    @if (auth.user(); as user) {
+      <button type="button" class="user-btn" [cdkMenuTriggerFor]="userMenu">
+        <span class="avatar" aria-hidden="true">{{ user.name.charAt(0).toUpperCase() }}</span>
+        <span class="user-name">{{ user.name }}</span><app-icon name="down" />
+      </button>
+    } @else {
+      @if (registration) { <button type="button" class="btn register" (click)="auth.register()">Sign up</button> }
+      <button type="button" class="btn btn-primary" [disabled]="auth.unavailable()" (click)="auth.login()">Log in</button>
+    }
+  </div>
+</header>
+
+<ng-template #userMenu>
+  <div class="dropdown" cdkMenu>
+    @if (auth.canStream()) {
+      <a class="dropdown-item" cdkMenuItem routerLink="/dashboard">Creator dashboard</a>
+      <a class="dropdown-item" cdkMenuItem routerLink="/dashboard/streams">My streams</a>
+    }
+    @if (auth.isAdmin()) { <a class="dropdown-item" cdkMenuItem routerLink="/admin">Admin</a> }
+    <button type="button" class="dropdown-item" cdkMenuItem (cdkMenuItemTriggered)="auth.logout()">Log out</button>
+  </div>
+</ng-template>
+
+<div class="shell">
+  <nav class="sidebar" [class.open]="menuOpen()" aria-label="Main">
+    <a routerLink="/streams" routerLinkActive="active" [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }"><app-icon name="compass" />Discover</a>
+    @if (auth.canStream()) {
+      <a routerLink="/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"><app-icon name="grid" />Dashboard</a>
+      <a routerLink="/dashboard/streams" routerLinkActive="active"><app-icon name="video" />My streams</a>
+      <a routerLink="/dashboard/replays" routerLinkActive="active"><app-icon name="film" />My replays</a>
+    }
+    @if (auth.isAdmin()) { <a routerLink="/admin" routerLinkActive="active"><app-icon name="shield" />Admin</a> }
+
+    @if (sites.tournaments) {
+      <h2>Esport platform</h2>
+      <a [href]="sites.tournaments"><app-icon name="grid" />Tournaments and matches</a>
+      <a [href]="sites.training"><app-icon name="user" />Smart Training</a>
+      <a [href]="sites.coaching"><app-icon name="user" />Coaching</a>
+      <a [href]="sites.store"><app-icon name="grid" />Store</a>
+      <a [href]="sites.recruitment"><app-icon name="user" />Recruitment</a>
+    }
+
+    <h2>Live channels</h2>
+    @for (s of channels(); track s.id) {
+      <a class="channel" [routerLink]="['/streams', s.id]" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+        <span class="avatar" aria-hidden="true">{{ s.streamerName.charAt(0).toUpperCase() }}</span>
+        <span class="channel-text"><b>{{ s.streamerName }}</b><small>{{ s.gameName }}</small></span>
+        <span class="channel-count">{{ s.viewerCount }}</span>
+      </a>
+    } @empty {
+      <p class="muted side-empty">Nobody is live right now.</p>
+    }
+  </nav>
+  @if (menuOpen()) { <button type="button" class="backdrop" aria-label="Close menu" (click)="menuOpen.set(false)"></button> }
+  <main id="main" tabindex="-1">
+    @if (auth.unavailable()) {
+      <p class="banner" role="alert">Login is unavailable because Keycloak did not answer. You can still browse.</p>
+    }
+    <router-outlet />
+  </main>
+</div>
+<app-toasts />

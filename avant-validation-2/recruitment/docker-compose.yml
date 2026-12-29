@@ -1,0 +1,106 @@
+# Projet microservicerecruitementyasmine - microservice Recruitment et son infrastructure : docker compose up --build
+# Frontend : http://localhost:4200   Gateway : http://localhost:8095   Eureka : http://localhost:8761   RabbitMQ : http://localhost:15673
+
+name: microservicerecruitementyasmine
+
+services:
+
+  # ---------- Infrastructure ----------
+  mysql:
+    image: mysql:8.0
+    container_name: esport-mysql
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+    ports:
+      - "3310:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: esport-rabbitmq
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: esport-keycloak
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./keycloak/esport-realm.json:/opt/keycloak/data/import/esport-realm.json:ro
+
+  # ---------- Microservices ----------
+  eureka-server:
+    build: ./Backend/eureka-server
+    container_name: esport-eureka
+    ports:
+      - "8761:8761"
+
+  api-gateway:
+    build: ./Backend/api-gateway
+    container_name: esport-gateway
+    depends_on:
+      - eureka-server
+      - keycloak
+    ports:
+      - "8095:8095"
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      ESPORT_SECURITY_ENABLED: ${ESPORT_SECURITY_ENABLED:-false}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8080/realms/esport/protocol/openid-connect/certs
+
+  recruitment-service:
+    build: ./Backend/recruitment-service
+    container_name: esport-recruitment
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/recruitment_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ""
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: "5672"
+      EUREKA_INSTANCE_PREFER_IPADDRESS: "true"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+
+  # ---------- Frontend (Angular + nginx) : http://localhost:4200 ----------
+  # Mode libre par defaut. Pour la securite : ESPORT_SECURITY_ENABLED=true cote Gateway
+  # ET "securityEnabled": true dans Frontend/recruitment-ui/public/config.json (puis --build).
+  recruitment-ui:
+    build: ./Frontend/recruitment-ui
+    container_name: esport-ui
+    depends_on:
+      - api-gateway
+    ports:
+      - "4200:80"
+
+# Reseau nomme : les microservices des autres membres peuvent le rejoindre (voir docker-compose.partners.yml)
+networks:
+  default:
+    name: esport-net
+
+volumes:
+  mysql-data:

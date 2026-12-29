@@ -1,0 +1,35 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/api/coaching/availabilities"
+  method: POST
+  headers:
+    - key: Content-Type
+      value: application/json
+    - key: Accept
+      value: "*/*"
+    - key: Authorization
+      value: Bearer <token>
+      description: "Added as a part of security scheme: bearer"
+  body:
+    type: json
+    content: |-
+      {
+        "endAt": "2025-07-06T11:34:55.875Z",
+        "startAt": "1950-10-22T03:28:53.158Z"
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: "*/*"
+  body:
+    type: text
+    content: |-
+      {
+        "id": 4793,
+        "coachId": "string",
+        "startAt": "2017-03-17T23:41:59.428Z",
+        "endAt": "2008-07-09T11:01:24.644Z",
+        "booked": false
+      }
+order: 1000

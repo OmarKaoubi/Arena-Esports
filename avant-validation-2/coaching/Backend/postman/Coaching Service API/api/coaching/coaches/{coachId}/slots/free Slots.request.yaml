@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/api/coaching/coaches/:coachId/slots"
+method: GET
+headers:
+  Accept: "*/*"
+pathVariables:
+  coachId: string
+settings: {}
+examples: ./.resources/free Slots.resources/examples
+order: 1000

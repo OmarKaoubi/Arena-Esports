@@ -1,0 +1,12 @@
+spring:
+  application:
+    name: coaching-service
+  # messages de validation toujours en français, quelle que soit la langue du navigateur
+  web:
+    locale: fr
+    locale-resolver: fixed
+  config:
+    # ⬇️ MODIFIÉ (Docker) : localhost en local, config-server dans Docker
+    import: configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  profiles:
+    active: stub

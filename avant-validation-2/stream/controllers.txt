@@ -1,0 +1,281 @@
+﻿
+===== AdminController.java =====
+package com.gaming.stream.controller;
+
+import com.gaming.stream.dto.PageResponse;
+import com.gaming.stream.dto.StreamResponse;
+import com.gaming.stream.security.CurrentUser;
+import com.gaming.stream.service.ChatService;
+import com.gaming.stream.service.StreamService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/admin")
+@RequiredArgsConstructor
+public class AdminController {
+
+    private final StreamService streams;
+    private final ChatService chat;
+    private final SimpMessagingTemplate messaging;
+
+    @GetMapping("/streams")
+    public PageResponse<StreamResponse> streams(@RequestParam(defaultValue = "0") int page,
+                                                @RequestParam(defaultValue = "12") int size) {
+        return streams.adminList(page, size);
+    }
+
+    @DeleteMapping("/streams/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteStream(@PathVariable UUID id) {
+        streams.delete(id);
+    }
+
+    @DeleteMapping("/messages/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteMessage(@PathVariable Long id, JwtAuthenticationToken auth) {
+        UUID streamId = chat.delete(id, CurrentUser.from(auth).id());
+        messaging.convertAndSend("/topic/streams/" + streamId + "/chat", chat.deletedNotice(id));
+    }
+}
+
+===== ChatHistoryController.java =====
+package com.gaming.stream.controller;
+
+import com.gaming.stream.dto.ChatPage;
+import com.gaming.stream.service.ChatService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
+
+@RestController
+@RequiredArgsConstructor
+public class ChatHistoryController {
+
+    private final ChatService service;
+
+    @GetMapping("/api/streams/{id}/messages")
+    public ChatPage history(@PathVariable UUID id, @RequestParam(required = false) Long before,
+                            @RequestParam(defaultValue = "50") int size) {
+        return service.history(id, before, size);
+    }
+}
+
+===== ReplayController.java =====
+package com.gaming.stream.controller;
+
+import com.gaming.stream.dto.ReplayRequest;
+import com.gaming.stream.dto.ReplayResponse;
+import com.gaming.stream.security.CurrentUser;
+import com.gaming.stream.service.ReplayService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequiredArgsConstructor
+public class ReplayController {
+
+    private final ReplayService service;
+
+    @PostMapping("/api/streams/{streamId}/replays")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ReplayResponse add(@PathVariable UUID streamId, @Valid @RequestBody ReplayRequest request,
+                              JwtAuthenticationToken auth) {
+        return service.add(streamId, request, CurrentUser.from(auth));
+    }
+
+    @GetMapping("/api/streams/{streamId}/replays")
+    public List<ReplayResponse> list(@PathVariable UUID streamId) {
+        return service.list(streamId);
+    }
+
+    @PutMapping("/api/replays/{id}")
+    public ReplayResponse update(@PathVariable UUID id, @Valid @RequestBody ReplayRequest request,
+                                 JwtAuthenticationToken auth) {
+        return service.update(id, request, CurrentUser.from(auth));
+    }
+
+    @DeleteMapping("/api/replays/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable UUID id, JwtAuthenticationToken auth) {
+        service.delete(id, CurrentUser.from(auth));
+    }
+}
+
+===== StreamController.java =====
+package com.gaming.stream.controller;
+
+import com.gaming.stream.dto.*;
+import com.gaming.stream.enums.StreamStatus;
+import com.gaming.stream.security.CurrentUser;
+import com.gaming.stream.service.StreamService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/streams")
+@RequiredArgsConstructor
+public class StreamController {
+
+    private final StreamService service;
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public StreamResponse create(@Valid @RequestBody StreamRequest request, JwtAuthenticationToken auth) {
+        return service.create(request, CurrentUser.from(auth));
+    }
+
+    @GetMapping
+    public PageResponse<StreamSummary> list(@RequestParam(required = false) StreamStatus status,
+                                            @RequestParam(required = false) String gameCode,
+                                            @RequestParam(required = false) String q,
+                                            @RequestParam(required = false) String sort,
+                                            @RequestParam(defaultValue = "0") int page,
+                                            @RequestParam(defaultValue = "12") int size) {
+        return service.list(status, gameCode, q, sort, page, size);
+    }
+
+    @GetMapping("/live")
+    public PageResponse<StreamSummary> live(@RequestParam(required = false) String gameCode,
+                                            @RequestParam(required = false) String q,
+                                            @RequestParam(required = false) String sort,
+                                            @RequestParam(defaultValue = "0") int page,
+                                            @RequestParam(defaultValue = "12") int size) {
+        return service.list(StreamStatus.LIVE, gameCode, q, sort, page, size);
+    }
+
+    @GetMapping("/my-streams")
+    public PageResponse<StreamResponse> mine(JwtAuthenticationToken auth,
+                                             @RequestParam(defaultValue = "0") int page,
+                                             @RequestParam(defaultValue = "12") int size) {
+        return service.mine(CurrentUser.from(auth), page, size);
+    }
+
+    @GetMapping("/{id}")
+    public StreamResponse get(@PathVariable UUID id) {
+        return service.get(id);
+    }
+
+    @PutMapping("/{id}")
+    public StreamResponse update(@PathVariable UUID id, @Valid @RequestBody StreamRequest request,
+                                 JwtAuthenticationToken auth) {
+        return service.update(id, request, CurrentUser.from(auth));
+    }
+
+    @PostMapping("/{id}/start")
+    public StreamResponse start(@PathVariable UUID id, JwtAuthenticationToken auth) {
+        return service.start(id, CurrentUser.from(auth));
+    }
+
+    @PostMapping("/{id}/stop")
+    public StreamResponse stop(@PathVariable UUID id, JwtAuthenticationToken auth) {
+        return service.stop(id, CurrentUser.from(auth));
+    }
+}
+
+===== ViewerController.java =====
+package com.gaming.stream.controller;
+
+import com.gaming.stream.dto.ViewerCount;
+import com.gaming.stream.security.CurrentUser;
+import com.gaming.stream.service.ViewerService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/streams/{id}/viewers")
+@RequiredArgsConstructor
+public class ViewerController {
+
+    private final ViewerService service;
+
+    @PostMapping("/join")
+    public ViewerCount join(@PathVariable UUID id, JwtAuthenticationToken auth) {
+        return service.join(id, CurrentUser.from(auth).id());
+    }
+
+    @PostMapping("/leave")
+    public ViewerCount leave(@PathVariable UUID id, JwtAuthenticationToken auth) {
+        return service.leave(id, CurrentUser.from(auth).id());
+    }
+
+    @GetMapping("/count")
+    public ViewerCount count(@PathVariable UUID id) {
+        return service.current(id);
+    }
+}
+
+===== ChatController.java =====
+package com.gaming.stream.websocket;
+
+import com.gaming.stream.dto.ChatSendRequest;
+import com.gaming.stream.exception.ApiException;
+import com.gaming.stream.security.CurrentUser;
+import com.gaming.stream.service.ChatService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.messaging.handler.annotation.DestinationVariable;
+import org.springframework.messaging.handler.annotation.MessageExceptionHandler;
+import org.springframework.messaging.handler.annotation.MessageMapping;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.messaging.simp.annotation.SendToUser;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.stereotype.Controller;
+
+import java.security.Principal;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+@Slf4j
+@Controller
+@RequiredArgsConstructor
+public class ChatController {
+
+    private static final Set<String> CHAT_ROLES =
+            Set.of("ROLE_PLAYER", "ROLE_COACH", "ROLE_ORGANIZATION", "ROLE_ADMIN");
+
+    private final ChatService service;
+    private final SimpMessagingTemplate messaging;
+
+    @MessageMapping("/streams/{streamId}/chat")
+    public void send(@DestinationVariable UUID streamId, ChatSendRequest request, Principal principal) {
+        if (!(principal instanceof JwtAuthenticationToken auth)
+                || auth.getAuthorities().stream().noneMatch(a -> CHAT_ROLES.contains(a.getAuthority()))) {
+            throw ApiException.forbidden("Log in with a player, coach, organization or admin account to chat");
+        }
+        // save() commits before we broadcast
+        var saved = service.save(streamId, request.content(), CurrentUser.from(auth));
+        messaging.convertAndSend("/topic/streams/" + streamId + "/chat", saved);
+    }
+
+    @MessageExceptionHandler
+    @SendToUser(destinations = "/queue/errors", broadcast = false)
+    public Map<String, String> onError(Exception e) {
+        if (!(e instanceof ApiException)) {
+            log.warn("Chat message failed", e);
+            return Map.of("message", "Message could not be sent");
+        }
+        return Map.of("message", e.getMessage());
+    }
+}

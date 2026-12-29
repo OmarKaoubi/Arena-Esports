@@ -1,0 +1,31 @@
+{
+  "realm": "gaming",
+  "enabled": true,
+  "accessTokenLifespan": 900,
+  "roles": {
+    "realm": [
+      { "name": "VISITOR" }, { "name": "PLAYER" }, { "name": "COACH" },
+      { "name": "ORGANIZATION" }, { "name": "ADMIN" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "gaming-angular",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": { "pkce.code.challenge.method": "S256" }
+    }
+  ],
+  "users": [
+    { "username": "player1", "enabled": true, "emailVerified": true, "email": "player1@local.test", "firstName": "Player", "lastName": "One", "credentials": [{ "type": "password", "value": "password" }], "realmRoles": ["PLAYER"] },
+    { "username": "player2", "enabled": true, "emailVerified": true, "email": "player2@local.test", "firstName": "Player", "lastName": "Two", "credentials": [{ "type": "password", "value": "password" }], "realmRoles": ["PLAYER"] },
+    { "username": "coach1", "enabled": true, "emailVerified": true, "email": "coach1@local.test", "firstName": "Coach", "lastName": "One", "credentials": [{ "type": "password", "value": "password" }], "realmRoles": ["COACH"] },
+    { "username": "org1", "enabled": true, "emailVerified": true, "email": "org1@local.test", "firstName": "Org", "lastName": "One", "credentials": [{ "type": "password", "value": "password" }], "realmRoles": ["ORGANIZATION"] },
+    { "username": "admin1", "enabled": true, "emailVerified": true, "email": "admin1@local.test", "firstName": "Admin", "lastName": "One", "credentials": [{ "type": "password", "value": "password" }], "realmRoles": ["ADMIN"] },
+    { "username": "visitor1", "enabled": true, "emailVerified": true, "email": "visitor1@local.test", "firstName": "Visitor", "lastName": "One", "credentials": [{ "type": "password", "value": "password" }], "realmRoles": ["VISITOR"] }
+  ]
+}

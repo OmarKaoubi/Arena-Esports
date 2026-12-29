@@ -1,0 +1,5 @@
+{
+  "/api/wallets": { "target": "http://localhost:8082", "secure": false, "changeOrigin": true },
+  "/api": { "target": "http://localhost:8085", "secure": false, "changeOrigin": true },
+  "/realms": { "target": "http://localhost:8180", "secure": false, "changeOrigin": true }
+}

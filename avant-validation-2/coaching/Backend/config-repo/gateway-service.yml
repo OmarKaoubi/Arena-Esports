@@ -1,0 +1,52 @@
+server:
+  port: 8090
+
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            # Yosr — coaching
+            - id: coaching-service
+              uri: lb://coaching-service
+              predicates:
+                - Path=/api/coaching/**
+
+            # Arij — catalogue + inventaire
+            - id: store-inventory-service
+              uri: lb://store-inventory-service
+              predicates:
+                - Path=/api/store/**,/api/inventory/**
+
+            # Arij — portefeuille
+            - id: wallet-service
+              uri: lb://wallet-service
+              predicates:
+                - Path=/api/wallets/**
+
+            # NOUVEAU (intégration) — Yasmine : offres de recrutement + candidatures
+            - id: recruitment-service
+              uri: lb://recruitment-service
+              predicates:
+                - Path=/api/openings/**,/api/applications/**
+
+            # ⬇️ NOUVEAU (documentation) — la doc OpenAPI de coaching via la Gateway
+            #    /docs/coaching/v3/api-docs  →  coaching-service /v3/api-docs
+            - id: coaching-docs
+              uri: lb://coaching-service
+              predicates:
+                - Path=/docs/coaching/v3/api-docs/**,/docs/coaching/v3/api-docs
+              filters:
+                - RewritePath=/docs/coaching/(?<segment>.*), /$\{segment}
+
+# ⬇️ NOUVEAU (documentation) — Swagger UI central dans la Gateway
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: coaching
+        url: /docs/coaching/v3/api-docs
+      # Plus tard, les autres membres ajoutent leur ligne ici, par exemple :
+      # - name: wallet
+      #   url: /docs/wallet/v3/api-docs

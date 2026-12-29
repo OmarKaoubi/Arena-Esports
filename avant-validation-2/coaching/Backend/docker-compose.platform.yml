@@ -1,0 +1,55 @@
+# Coaching (Yosr) dans la plateforme, avec Match & Tournoi, Stream et Smart Training.
+# Fichier autonome : à utiliser SEUL, sans docker-compose.yml. La plateforme (projet "matchtournoi") doit déjà tourner :
+# elle fournit Keycloak (realm esport), Eureka, RabbitMQ et la gateway. Le plus simple : start-all.ps1 de "match tournoi".
+#
+#   docker compose -f docker-compose.platform.yml up -d --build
+#
+# Site : http://localhost:4400. L'API passe uniquement par la gateway : http://localhost:8090/api/coaching/offers
+name: coaching
+
+services:
+  # Port non publié : la configuration n'est lisible que par coaching-service
+  config-server:
+    build: ./config-server
+    environment:
+      SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS: file:/config-repo
+    volumes: ["./config-repo:/config-repo:ro"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8888/application/default > /dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    restart: unless-stopped
+
+  coaching-service:
+    build: ./coaching-service
+    environment:
+      SPRING_PROFILES_ACTIVE: docker,stub,platform
+      CONFIG_SERVER_URL: http://config-server:8888
+      DB_URL: jdbc:mysql://host.docker.internal:3307/coaching_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      DB_USERNAME: ${APP_DB_USERNAME:-root}
+      DB_PASSWORD: ${APP_DB_PASSWORD:-}
+      RABBIT_USERNAME: ${RABBIT_USERNAME:-guest}
+      RABBIT_PASSWORD: ${RABBIT_PASSWORD:-guest}
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      KEYCLOAK_ISSUER: http://localhost:8180/realms/esport
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}     # facultatif, dans le fichier .env (jamais sur Git)
+      TZ: Africa/Tunis
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      config-server: { condition: service_healthy }
+    networks: [default, platform]
+    restart: unless-stopped
+
+  coaching-frontend:
+    build:
+      context: ../Frontend/esport-front
+      args: { CONFIGURATION: platform }
+    ports: ["4400:80"]
+    restart: unless-stopped
+
+networks:
+  platform:
+    name: matchtournoi_default
+    external: true

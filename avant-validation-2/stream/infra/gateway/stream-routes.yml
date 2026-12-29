@@ -1,0 +1,15 @@
+# For the owner of the team's Spring Cloud Gateway MVC. Merge into its application.yml.
+# This is not a second gateway.
+spring:
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          routes:
+            - id: stream-service
+              uri: lb://STREAM-SERVICE
+              predicates:
+                - Path=/api/streams/**,/api/replays/**,/api/admin/streams/**,/api/admin/messages/**
+
+# WebSocket (/ws): Gateway MVC 5.0.x (Spring Cloud 2025.1.x) cannot proxy WebSockets.
+# See "Known limitation" in README.md before adding a /ws route.

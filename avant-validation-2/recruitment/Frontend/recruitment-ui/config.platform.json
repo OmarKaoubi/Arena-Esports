@@ -1,0 +1,19 @@
+{
+  "securityEnabled": true,
+  "visitors": true,
+  "apiUrl": "http://localhost:8090/api",
+  "clientId": "recruitment-web",
+  "sites": {
+    "tournaments": "http://localhost:4200",
+    "stream": "http://localhost:4300",
+    "training": "http://localhost:3000",
+    "coaching": "http://localhost:4400",
+    "store": "http://localhost:4500"
+  },
+  "games": [
+    { "id": 1, "name": "Jeu #1" },
+    { "id": 2, "name": "Jeu #2" },
+    { "id": 3, "name": "Jeu #3" },
+    { "id": 4, "name": "Jeu #4" }
+  ]
+}

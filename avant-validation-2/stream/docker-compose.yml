@@ -1,0 +1,83 @@
+name: stream-local
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: stream_db
+      POSTGRES_USER: stream
+      POSTGRES_PASSWORD: stream
+    ports: ["5433:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    ports: ["5672:5672", "15672:15672"]
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports: ["8180:8080"]
+    volumes: ["./infra/keycloak:/opt/keycloak/data/import:ro"]
+
+  eureka-server:
+    build:
+      context: .
+      args:
+        MODULE: eureka-server
+    ports: ["8761:8761"]
+
+  config-server:
+    build:
+      context: .
+      args:
+        MODULE: config-server
+    environment:
+      CONFIG_REPO: /config-repo
+    ports: ["8888:8888"]
+    volumes: ["./config-repo:/config-repo:ro"]
+
+  # Native broadcasting: OBS in, browsers out. Settings: infra/mediamtx/mediamtx.yml
+  # The -ffmpeg image is needed for the hooks (a shell) and for the AAC to Opus relay.
+  mediamtx:
+    image: bluenviron/mediamtx:1.23.0-ffmpeg
+    command: /config/mediamtx.yml
+    environment:
+      # STREAM-SERVICE as seen from this container. It runs on the host during development.
+      MTX_AUTHHTTPADDRESS: "http://mediamtx:${MEDIA_INTERNAL_SECRET:-local-media-secret}@${STREAM_SERVICE_HOST:-host.docker.internal:8085}/internal/mediamtx/auth"
+      STREAM_EVENTS_URL: "http://mediamtx:${MEDIA_INTERNAL_SECRET:-local-media-secret}@${STREAM_SERVICE_HOST:-host.docker.internal:8085}/internal/mediamtx/events"
+      # IP or name that viewers use to reach this machine
+      MTX_WEBRTCADDITIONALHOSTS: "${MEDIA_PUBLIC_HOST:-127.0.0.1}"
+      MTX_WEBRTCALLOWORIGINS: "${ALLOWED_ORIGINS:-http://localhost:4200}"
+      MTX_HLSALLOWORIGINS: "${ALLOWED_ORIGINS:-http://localhost:4200}"
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports:
+      - "1935:1935"                        # RTMP, OBS Studio
+      - "8889:8889"                        # WebRTC signalling (WHEP)
+      - "8189:8189/udp"                    # WebRTC media
+      - "8189:8189/tcp"                    # WebRTC media when UDP is blocked
+      - "${MEDIA_HLS_PORT:-8887}:8888"     # HLS. 8888 on the host belongs to config-server
+      - "127.0.0.1:9997:9997"              # Control API, this machine only
+      - "127.0.0.1:9996:9996"              # recordings, this machine only
+    volumes:
+      - ./infra/mediamtx/mediamtx.yml:/config/mediamtx.yml:ro
+      - ./infra/mediamtx:/hooks:ro
+      - recordings:/recordings
+    healthcheck:
+      # Does not need STREAM-SERVICE, so it tells which of the two is down
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 8888 && nc -z 127.0.0.1 8889 && nc -z 127.0.0.1 9997"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  recordings:
