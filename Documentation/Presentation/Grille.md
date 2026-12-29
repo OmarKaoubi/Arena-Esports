@@ -27,7 +27,7 @@
 | **I3** Commits réguliers, branches | L'historique de chaque branche est relié à la version 2. **Chacun doit pouvoir commenter ses propres commits.** |
 | **I4** Démonstration, **I5** questions | Préparées dans `Soutenance.md` et `Questions-individuelles.md`. **À répéter ensemble.** |
 
-Autres tests : gateway 15, sites web 88 (NexusPlay 27, Arena Live 34, Recrutement 12, Boutique 9, Coaching 6). Total : **314 tests réussis**, et 1 test de coaching ignoré (démarrage complet, qui demande les autres services). Postman : 71 requêtes, 86 contrôles réussis.
+Autres tests : gateway 15, sites web 90 (NexusPlay 27, Arena Live 34, Recrutement 12, Boutique 9, Coaching 8). Total : **316 tests réussis**, et 1 test de coaching ignoré (démarrage complet, qui demande les autres services). Postman : 71 requêtes, 86 contrôles réussis.
 
 ## Refaire les vérifications
 

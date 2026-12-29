@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { CoachPage } from './coach.page';
 import { MyBookingsPage } from './my-bookings.page';
 import { OffersPage } from './offers.page';
+import { checkTestCard, formatExpiry, formatNumber } from './test-card';
 
 const API = 'http://localhost:8090/api/coaching';
 const offer = (id: number, coachId: string, gameId: number, price: number) =>
@@ -68,6 +69,41 @@ describe('Mes réservations', () => {
     req.flush({}, { status: 409, statusText: 'Conflict' });
     expect(text(f)).toContain('Tu as déjà noté cette séance.');
     expect(text(f)).toContain('Avis envoyé');
+  });
+});
+
+describe('Paiement simulé', () => {
+  const today = new Date(2026, 11, 29);
+
+  it('met en forme et vérifie la carte de test', () => {
+    expect(formatNumber('4242-42424242 4242999')).toBe('4242 4242 4242 4242');
+    expect([formatExpiry('1'), formatExpiry('12'), formatExpiry('1230')]).toEqual(['1', '12', '12 / 30']);
+    expect(checkTestCard('4242 4242 4242 4242', '12 / 26', '123', today)).toEqual({ method: 'pm_card_visa' });   // fin du mois en cours
+    expect(checkTestCard('4000 0000 0000 0002', '01 / 30', '123', today)).toEqual({ method: 'pm_card_chargeDeclined' });
+    const refused: [string, string, string, string][] = [
+      ['4242 4242', '12 / 30', '123', 'incomplet'], ['5555 5555 5555 4444', '12 / 30', '123', 'carte de test'],
+      ['4242 4242 4242 4242', '13 / 30', '123', 'expiration'], ['4242 4242 4242 4242', '11 / 26', '123', 'expirée'],
+      ['4242 4242 4242 4242', '12 / 30', '12', 'CVC']];
+    for (const [n, e, c, message] of refused) expect((checkTestCard(n, e, c, today) as { error: string }).error).toContain(message);
+  });
+
+  it("n'envoie jamais le numéro de la carte", () => {
+    const f = TestBed.createComponent(MyBookingsPage);
+    http.expectOne(API + '/bookings/me').flush([booking(2, 'PENDING', 'UNPAID')]);
+    click(f, 'td button', 'Payer'); f.detectChanges();
+    const type = (id: string, value: string) => {
+      const input = (f.nativeElement as HTMLElement).querySelector<HTMLInputElement>(id)!;
+      input.value = value; input.dispatchEvent(new Event('input')); f.detectChanges();
+    };
+    type('#card-number', '5555555555554444'); type('#card-expiry', '1240'); type('#card-cvc', '123');
+    click(f, '.modal-box button', 'Payer 30');
+    expect(text(f)).toContain('pas une vraie carte');
+    http.expectNone((r) => r.method !== 'GET');
+    type('#card-number', '4242424242424242');
+    click(f, '.modal-box button', 'Payer 30');
+    const req = http.expectOne((r) => r.method !== 'GET');
+    expect(JSON.stringify(req.request.body)).toContain('pm_card_visa');
+    expect(req.request.url + JSON.stringify(req.request.body)).not.toContain('4242');
   });
 });
 

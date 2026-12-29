@@ -1,15 +1,15 @@
 import { Component, ElementRef, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { loadStripe, Stripe, StripeCardElement } from '@stripe/stripe-js';
 import { CoachingService, errorMessage } from './coaching.service';
 import { Booking } from './coaching.models';
 import { PlatformService } from './platform.service';
 import { STRIPE_PUBLISHABLE_KEY } from '../config';
+import { checkTestCard, formatExpiry, formatNumber } from './test-card';
 
 @Component({
   selector: 'app-my-bookings',
-  imports: [DatePipe, FormsModule],
+  imports: [DatePipe],
   template: `
     <h1>📋 Mes réservations</h1>
 
@@ -64,18 +64,23 @@ import { STRIPE_PUBLISHABLE_KEY } from '../config';
         }
 
         @if (payingBooking()?.simulatedPayment) {
-          <label class="field-label" for="test-card">Carte de test</label>
-          <select id="test-card" class="reason-input" [(ngModel)]="testCard">
-            <option value="pm_card_visa">💳 Visa (paiement accepté)</option>
-            <option value="pm_card_chargeDeclined">🚫 Carte refusée</option>
-          </select>
+          <!-- Même saisie que Stripe, mais vérifiée ici : le numéro n'est ni envoyé ni gardé, seules les cartes de test passent -->
+          <div class="card-field card-form">
+            <label>Numéro de carte
+              <input #num id="card-number" inputmode="numeric" autocomplete="off" maxlength="19" placeholder="4242 4242 4242 4242"
+                     [value]="number()" (input)="number.set(num.value = formatNumber(num.value))"></label>
+            <label>Expiration
+              <input #exp id="card-expiry" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="MM / AA"
+                     [value]="expiry()" (input)="expiry.set(exp.value = formatExpiry(exp.value))"></label>
+            <label>CVC
+              <input #code id="card-cvc" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="123"
+                     [value]="cvc()" (input)="cvc.set(code.value = code.value.replace(digits, ''))" (keyup.enter)="confirmPay()"></label>
+          </div>
         }
         <div #cardHost class="card-field" [hidden]="payingBooking()?.simulatedPayment"></div>
         @if (cardError()) { <div class="alert error">❌ {{ cardError() }}</div> }
 
-        @if (!payingBooking()?.simulatedPayment) {
-          <p class="hint">Test : <code>4242 4242 4242 4242</code> (accepté) · <code>4000 0000 0000 0002</code> (refusé) · date future · CVC au choix</p>
-        }
+        <p class="hint">Test : <code>4242 4242 4242 4242</code> (accepté) · <code>4000 0000 0000 0002</code> (refusé) · date future · CVC au choix</p>
 
         <div class="modal-actions">
           <button class="btn" (click)="closePay()" [disabled]="paying()">Retour</button>
@@ -83,7 +88,7 @@ import { STRIPE_PUBLISHABLE_KEY } from '../config';
             {{ paying() ? 'Paiement en cours…' : 'Payer ' + (payingBooking()?.price ?? '') + ' €' }}
           </button>
         </div>
-        <p class="hint">{{ payingBooking()?.simulatedPayment ? '💡 Simulation : aucun argent n\\'est débité.'
+        <p class="hint">{{ payingBooking()?.simulatedPayment ? '💡 Simulation : aucun argent n\\'est débité. N\\'entre jamais ta vraie carte : seules les cartes de test sont acceptées.'
           : '🔒 Les données de carte sont envoyées directement à Stripe, jamais à nos serveurs.' }}</p>
       </div>
     </div>
@@ -156,6 +161,10 @@ import { STRIPE_PUBLISHABLE_KEY } from '../config';
       padding: 24px; width: min(460px, 92vw); }
     .modal-box h2 { margin: 0 0 8px; }
     .card-field { background: #0d1118; border: 1px solid #2a3142; border-radius: 10px; padding: 14px; margin: 16px 0 10px; }
+    .card-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .card-form label { font-size: 12px; color: #8a93a6; } .card-form label:first-child { grid-column: 1 / -1; }
+    .card-form input { width: 100%; box-sizing: border-box; margin-top: 4px; background: #151a24; color: #fff; border: 1px solid #2a3142;
+      border-radius: 8px; padding: 10px; font: inherit; font-size: 16px; letter-spacing: .5px; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
     .hint { font-size: 12px; color: #8a93a6; margin: 8px 0 0; }
     .field-label { display: block; font-size: 13px; color: #8a93a6; margin: 14px 0 6px; }
@@ -182,7 +191,13 @@ export class MyBookingsPage implements OnDestroy {
   protected readonly message = signal('');
   protected readonly error = signal('');
 
-  protected testCard = 'pm_card_visa';
+  // Formulaire de carte du paiement simulé (vidé à chaque ouverture)
+  protected readonly number = signal('');
+  protected readonly expiry = signal('');
+  protected readonly cvc = signal('');
+  protected readonly formatNumber = formatNumber;
+  protected readonly formatExpiry = formatExpiry;
+  protected readonly digits = /\D/g;
 
   // État du paiement Stripe
   protected readonly payingBooking = signal<Booking | null>(null);
@@ -240,6 +255,7 @@ export class MyBookingsPage implements OnDestroy {
   // ---------- Paiement ----------
   openPay(b: Booking) {
     this.message.set(''); this.error.set(''); this.cardError.set('');
+    this.number.set(''); this.expiry.set(''); this.cvc.set('');
     this.payingBooking.set(b);
     if (!b.simulatedPayment) this.mountCard();
   }
@@ -276,8 +292,11 @@ export class MyBookingsPage implements OnDestroy {
   }
 
   private paySimulated(b: Booking) {
+    if (this.paying()) return;
+    const card = checkTestCard(this.number(), this.expiry(), this.cvc());
+    if ('error' in card) { this.cardError.set(card.error); return; }
     this.paying.set(true); this.cardError.set('');
-    this.api.pay(b.id, this.testCard).subscribe({
+    this.api.pay(b.id, card.method).subscribe({
       next: () => {
         this.paying.set(false);
         this.payingBooking.set(null);
