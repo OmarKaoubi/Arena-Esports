@@ -31,14 +31,14 @@ def _account_status(user_id: str) -> str:
 
 def current_user(creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> dict:
     if creds is None:
-        raise HTTPException(401, "Connexion requise")
+        raise HTTPException(401, "Connexion requise", {"WWW-Authenticate": "Bearer"})
     try:
         key = _jwks.get_signing_key_from_jwt(creds.credentials).key
         claims = jwt.decode(creds.credentials, key, algorithms=["RS256"], issuer=ISSUER,
                             options={"verify_aud": False, "require": ["exp", "sub"]})
     except jwt.PyJWTError:
-        raise HTTPException(401, "Jeton invalide ou expiré")
-    # ce site n'appelle pas la gateway : un compte bloqué doit être refusé ici aussi, même avec un jeton encore valide
+        raise HTTPException(401, "Jeton invalide ou expiré", {"WWW-Authenticate": "Bearer"})
+    # la gateway refuse déjà un compte bloqué ; vérifié ici aussi, au cas où le service est appelé directement
     if ACCOUNT_STATUS_URL and (refused := _REFUSED.get(_account_status(claims["sub"]))):
         raise HTTPException(403, refused)
     return {"id": claims["sub"], "roles": set((claims.get("realm_access") or {}).get("roles", []))}
