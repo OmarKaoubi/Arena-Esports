@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
+import tn.gaming.wallet_service.dto.WalletRequest;
 import tn.gaming.wallet_service.entity.Wallet;
 import tn.gaming.wallet_service.entity.WalletTransaction;
 import tn.gaming.wallet_service.repository.WalletRepository;
@@ -40,17 +41,13 @@ public class WalletService {
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Wallet introuvable : " + id));
     }
 
-    public Wallet create(Wallet w) {
-        if (w.getPlayerId() == null || w.getPlayerId().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "playerId est obligatoire");
-        }
-        if (w.getBalance() < 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le solde ne peut pas être négatif");
-        }
-        if (repo.findByPlayerId(w.getPlayerId()).isPresent()) {
+    public Wallet create(WalletRequest request) {
+        if (repo.findByPlayerId(request.playerId()).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce joueur a déjà un wallet");
         }
-        w.setId(null);
+        Wallet w = new Wallet();
+        w.setPlayerId(request.playerId());
+        w.setBalance(request.balance());
         return repo.save(w);
     }
 

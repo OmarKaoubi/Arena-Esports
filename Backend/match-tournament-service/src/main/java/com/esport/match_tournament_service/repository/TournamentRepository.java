@@ -17,6 +17,14 @@ public interface TournamentRepository extends JpaRepository<Tournament, Long> {
 
     long countByStatus(TournamentStatus status);
 
+    long countByGameId(Long gameId);
+
+    boolean existsByGameId(Long gameId);
+
+    /** [gameId, nombre de tournois] */
+    @Query("select t.gameId, count(t) from Tournament t group by t.gameId")
+    List<Object[]> countByGame();
+
     /** Tournois au statut donné dont le début est dans l'intervalle ]from, to] (pour les notifications « va commencer »). */
     @Query("select t from Tournament t where t.status = :status and t.startDate is not null "
             + "and t.startDate > :from and t.startDate <= :to")

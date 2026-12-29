@@ -8,4 +8,6 @@ import java.util.List;
 
 public interface StoreItemRepository extends JpaRepository<StoreItem, Long> {
     List<StoreItem> findByType(ItemType type);
+
+    boolean existsByGameIdNotNull();
 }

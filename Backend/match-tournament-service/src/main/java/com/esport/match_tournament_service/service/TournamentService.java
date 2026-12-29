@@ -35,6 +35,7 @@ public class TournamentService {
     private final MatchRepository matchRepository;
     private final PlayerRepository playerRepository;
     private final TournamentRegistrationRepository registrationRepository;
+    private final com.esport.match_tournament_service.game.GameService gameService;
     private final com.esport.match_tournament_service.notification.NotificationRepository notificationRepository;
 
     // ---------------------------------------------------------------- CRUD
@@ -42,6 +43,7 @@ public class TournamentService {
     @Transactional
     public TournamentResponse create(TournamentRequest request) {
         validateDates(request);
+        gameService.requirePlayable(request.gameId());
         Tournament tournament = Tournament.builder()
                 .name(request.name())
                 .gameId(request.gameId())
@@ -82,6 +84,9 @@ public class TournamentService {
         }
         if (!tournament.getGameId().equals(request.gameId()) && matchRepository.existsByTournamentId(id)) {
             throw new IllegalStateException("Impossible de changer le jeu d'un tournoi qui a déjà des matchs");
+        }
+        if (!tournament.getGameId().equals(request.gameId())) {
+            gameService.requirePlayable(request.gameId());
         }
         long registered = registrationRepository.countByTournamentId(id);
         if (request.maxParticipants() != null && request.maxParticipants() < registered) {

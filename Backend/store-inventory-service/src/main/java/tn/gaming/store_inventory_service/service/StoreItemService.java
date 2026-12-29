@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import tn.gaming.store_inventory_service.dto.StoreItemRequest;
 import tn.gaming.store_inventory_service.entity.ItemType;
 import tn.gaming.store_inventory_service.entity.StoreItem;
 import tn.gaming.store_inventory_service.repository.InventoryItemRepository;
@@ -38,21 +39,12 @@ public class StoreItemService {
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Item introuvable : " + id));
     }
 
-    public StoreItem create(StoreItem item) {
-        check(item);
-        item.setId(null);      // toujours un nouvel objet
-        return repo.save(item);
+    public StoreItem create(StoreItemRequest request) {
+        return repo.save(fill(new StoreItem(), request));
     }
 
-    public StoreItem update(Long id, StoreItem data) {
-        check(data);
-        StoreItem item = findById(id);
-        item.setName(data.getName());
-        item.setDescription(data.getDescription());
-        item.setType(data.getType());
-        item.setPrice(data.getPrice());
-        item.setAvailable(data.isAvailable());
-        return repo.save(item);
+    public StoreItem update(Long id, StoreItemRequest request) {
+        return repo.save(fill(findById(id), request));
     }
 
     @Transactional
@@ -65,12 +57,14 @@ public class StoreItemService {
         repo.deleteById(id);
     }
 
-    private void check(StoreItem item) {
-        if (item.getName() == null || item.getName().isBlank() || item.getType() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le nom et le type sont obligatoires");
-        }
-        if (item.getPrice() <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le prix doit être positif");
-        }
+    private static StoreItem fill(StoreItem item, StoreItemRequest r) {
+        item.setName(r.name());
+        item.setDescription(r.description());
+        item.setType(r.type());
+        item.setPrice(r.price());
+        item.setAvailable(r.available() == null || r.available());
+        item.setGameId(r.gameId());
+        item.setArtworkUrl(r.artworkUrl());
+        return item;
     }
 }

@@ -12,6 +12,8 @@ import java.util.List;
 
 public interface MatchRepository extends JpaRepository<Match, Long> {
 
+    boolean existsByGameId(Long gameId);
+
     List<Match> findByTournamentIdOrderByIdAsc(Long tournamentId);
 
     boolean existsByTournamentId(Long tournamentId);

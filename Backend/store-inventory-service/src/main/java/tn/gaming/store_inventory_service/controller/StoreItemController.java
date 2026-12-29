@@ -2,10 +2,13 @@ package tn.gaming.store_inventory_service.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import tn.gaming.store_inventory_service.dto.StoreItemRequest;
 import tn.gaming.store_inventory_service.entity.ItemType;
 import tn.gaming.store_inventory_service.entity.StoreItem;
 import tn.gaming.store_inventory_service.entity.StoreItemImage;
@@ -42,16 +45,18 @@ public class StoreItemController {
     }
 
     @PostMapping
-    public StoreItem create(@RequestBody StoreItem item) {
+    @ResponseStatus(HttpStatus.CREATED)
+    public StoreItem create(@Valid @RequestBody StoreItemRequest item) {
         return service.create(item);
     }
 
     @PutMapping("/{id}")
-    public StoreItem update(@PathVariable Long id, @RequestBody StoreItem item) {
+    public StoreItem update(@PathVariable Long id, @Valid @RequestBody StoreItemRequest item) {
         return service.update(id, item);
     }
 
     @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         service.delete(id);
     }

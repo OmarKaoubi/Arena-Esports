@@ -40,6 +40,7 @@ public class MatchService {
     private final PlayerRepository playerRepository;
     private final TournamentRegistrationRepository registrationRepository;
     private final OutboxService outboxService;
+    private final com.esport.match_tournament_service.game.GameService gameService;
 
     @Transactional
     public MatchResponse create(MatchRequest request) {
@@ -65,6 +66,7 @@ public class MatchService {
                 }
             }
         } else {
+            gameService.requirePlayable(request.gameId());
             for (String playerId : List.of(request.firstPlayerId(), request.secondPlayerId())) {
                 if (!playerRepository.existsById(playerId)) {
                     throw new ResourceNotFoundException("Joueur " + playerId + " introuvable");

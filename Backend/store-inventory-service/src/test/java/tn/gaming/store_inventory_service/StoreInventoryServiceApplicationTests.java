@@ -100,7 +100,7 @@ class StoreInventoryServiceApplicationTests {
         mvc.perform(post("/api/store/items").contentType(MediaType.APPLICATION_JSON).content(item.formatted(10)).with(user("anis", "PLAYER"))).andExpect(status().isForbidden());
         mvc.perform(post("/api/store/items").contentType(MediaType.APPLICATION_JSON).content(item.formatted(-10)).with(user("chef", "ADMIN"))).andExpect(status().isBadRequest());
         int id = JsonPath.read(mvc.perform(post("/api/store/items").contentType(MediaType.APPLICATION_JSON).content(item.formatted(10)).with(user("chef", "ADMIN")))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.id");
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
         bought("mouna", id);
         mvc.perform(delete("/api/store/items/" + id).with(user("chef", "ADMIN"))).andExpect(status().isConflict());   // possédé par un joueur
         mvc.perform(get("/api/store/items")).andExpect(status().isOk());
@@ -131,10 +131,20 @@ class StoreInventoryServiceApplicationTests {
     @Test
     void supprimerUnObjetSupprimeSaPhoto() throws Exception {
         int id = JsonPath.read(mvc.perform(post("/api/store/items").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Photo\",\"type\":\"SKIN\",\"price\":10}").with(user("chef", "ADMIN")))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(), "$.id");
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");
         byte[] jpeg = {(byte) 0xff, (byte) 0xd8, (byte) 0xff, 0};
         mvc.perform(put("/api/store/items/" + id + "/image").content(jpeg).with(user("chef", "ADMIN"))).andExpect(status().isOk());
-        mvc.perform(delete("/api/store/items/" + id).with(user("chef", "ADMIN"))).andExpect(status().isOk());
+        mvc.perform(delete("/api/store/items/" + id).with(user("chef", "ADMIN"))).andExpect(status().isNoContent());
         mvc.perform(get("/api/store/items/" + id + "/image")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void objetsDeCollectionLiesAuxJeux() throws Exception {
+        mvc.perform(get("/api/store/items")).andExpect(jsonPath("$[?(@.name=='AWP | Dragon Lore')].gameId").value(3))
+                .andExpect(jsonPath("$[?(@.name=='AWP | Dragon Lore')].imageUrl").value("/games/official/counter-strike-2/skin-awp-dragon-lore.webp"));
+        // un visuel vient toujours du catalogue des jeux, jamais d'une adresse extérieure
+        mvc.perform(post("/api/store/items").contentType(MediaType.APPLICATION_JSON).with(user("chef", "ADMIN"))
+                        .content("{\"name\":\"X\",\"type\":\"SKIN\",\"price\":10,\"artworkUrl\":\"https://exemple.org/x.png\"}"))
+                .andExpect(status().isBadRequest()).andExpect(content().contentType("application/problem+json"));
     }
 }

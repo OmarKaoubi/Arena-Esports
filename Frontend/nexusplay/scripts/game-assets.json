@@ -1,0 +1,460 @@
+[
+ {
+  "file": "league-of-legends/cover.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Jinx_0.jpg"
+ },
+ {
+  "file": "league-of-legends/banner.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg"
+ },
+ {
+  "file": "league-of-legends/background.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Yasuo_0.jpg"
+ },
+ {
+  "file": "league-of-legends/champion-ahri.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Ahri_0.jpg"
+ },
+ {
+  "file": "league-of-legends/champion-yasuo.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Yasuo_0.jpg"
+ },
+ {
+  "file": "league-of-legends/champion-jinx.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Jinx_0.jpg"
+ },
+ {
+  "file": "league-of-legends/champion-lux.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Lux_0.jpg"
+ },
+ {
+  "file": "league-of-legends/champion-leesin.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/loading/LeeSin_0.jpg"
+ },
+ {
+  "file": "league-of-legends/champion-garen.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Garen_0.jpg"
+ },
+ {
+  "file": "league-of-legends/champion-ashe.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Ashe_0.jpg"
+ },
+ {
+  "file": "league-of-legends/champion-ezreal.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Ezreal_0.jpg"
+ },
+ {
+  "file": "league-of-legends/champion-thresh.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Thresh_0.jpg"
+ },
+ {
+  "file": "league-of-legends/champion-akali.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/loading/Akali_0.jpg"
+ },
+ {
+  "file": "league-of-legends/skin-ahri-4.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_4.jpg"
+ },
+ {
+  "file": "league-of-legends/skin-yasuo-2.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Yasuo_2.jpg"
+ },
+ {
+  "file": "league-of-legends/skin-jinx-4.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Jinx_4.jpg"
+ },
+ {
+  "file": "league-of-legends/skin-lux-7.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Lux_7.jpg"
+ },
+ {
+  "file": "league-of-legends/skin-leesin-4.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/LeeSin_4.jpg"
+ },
+ {
+  "file": "league-of-legends/skin-ezreal-5.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ezreal_5.jpg"
+ },
+ {
+  "file": "league-of-legends/skin-thresh-3.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Thresh_3.jpg"
+ },
+ {
+  "file": "league-of-legends/skin-ashe-8.webp",
+  "url": "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ashe_8.jpg"
+ },
+ {
+  "file": "valorant/cover.webp",
+  "url": "https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png"
+ },
+ {
+  "file": "valorant/banner.webp",
+  "url": "https://media.valorant-api.com/maps/7eaecc1b-4337-bbf6-6ab9-04b8f06b3319/splash.png"
+ },
+ {
+  "file": "valorant/background.webp",
+  "url": "https://media.valorant-api.com/maps/2bee0dc9-4ffe-519b-1cbd-7fbe763a6047/splash.png"
+ },
+ {
+  "file": "valorant/agent-jett.webp",
+  "url": "https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/displayicon.png"
+ },
+ {
+  "file": "valorant/agent-phoenix.webp",
+  "url": "https://media.valorant-api.com/agents/eb93336a-449b-9c1b-0a54-a891f7921d69/displayicon.png"
+ },
+ {
+  "file": "valorant/agent-reyna.webp",
+  "url": "https://media.valorant-api.com/agents/a3bfb853-43b2-7238-a4f1-ad90e9e46bcc/displayicon.png"
+ },
+ {
+  "file": "valorant/agent-sage.webp",
+  "url": "https://media.valorant-api.com/agents/569fdd95-4d10-43ab-ca70-79becc718b46/displayicon.png"
+ },
+ {
+  "file": "valorant/agent-sova.webp",
+  "url": "https://media.valorant-api.com/agents/320b2a48-4d9b-a075-30f1-1f93a9b638fa/displayicon.png"
+ },
+ {
+  "file": "valorant/agent-omen.webp",
+  "url": "https://media.valorant-api.com/agents/8e253930-4c05-31dd-1b6c-968525494517/displayicon.png"
+ },
+ {
+  "file": "valorant/agent-killjoy.webp",
+  "url": "https://media.valorant-api.com/agents/1e58de9c-4950-5125-93e9-a0aee9f98746/displayicon.png"
+ },
+ {
+  "file": "valorant/agent-viper.webp",
+  "url": "https://media.valorant-api.com/agents/707eab51-4836-f488-046a-cda6bf494859/displayicon.png"
+ },
+ {
+  "file": "valorant/agent-cypher.webp",
+  "url": "https://media.valorant-api.com/agents/117ed9e3-49f3-6512-3ccf-0cada7e3823b/displayicon.png"
+ },
+ {
+  "file": "valorant/agent-raze.webp",
+  "url": "https://media.valorant-api.com/agents/f94c3b30-42be-e959-889c-5aa313dba261/displayicon.png"
+ },
+ {
+  "file": "valorant/skin-vandal-rgx-11z-pro.webp",
+  "url": "https://media.valorant-api.com/weaponskins/e5490f71-455b-74ad-f762-f5a876d4dff9/displayicon.png"
+ },
+ {
+  "file": "valorant/skin-vandal-glitchpop.webp",
+  "url": "https://media.valorant-api.com/weaponskins/74789f33-4632-8052-96d7-258538721a32/displayicon.png"
+ },
+ {
+  "file": "valorant/skin-vandal-kuronami.webp",
+  "url": "https://media.valorant-api.com/weaponskins/d8d5d7a1-4d81-8560-54bc-0692ab40f69b/displayicon.png"
+ },
+ {
+  "file": "valorant/skin-vandal-ion.webp",
+  "url": "https://media.valorant-api.com/weaponskins/596ce51d-40e3-dc21-b02d-b08d070a7883/displayicon.png"
+ },
+ {
+  "file": "valorant/skin-phantom-oni.webp",
+  "url": "https://media.valorant-api.com/weaponskins/36791b03-452d-8dad-0091-898cc28d2196/displayicon.png"
+ },
+ {
+  "file": "valorant/skin-phantom-champions-2026.webp",
+  "url": "https://media.valorant-api.com/weaponskins/7b17cfbb-4d50-4908-9da5-18afb3a63d8a/displayicon.png"
+ },
+ {
+  "file": "valorant/skin-phantom-ion.webp",
+  "url": "https://media.valorant-api.com/weaponskins/e86bf7e4-4dd3-fbee-533b-fa875344bbaf/displayicon.png"
+ },
+ {
+  "file": "valorant/skin-sheriff-rgx-11z-pro.webp",
+  "url": "https://media.valorant-api.com/weaponskins/142be691-42a0-c0a1-f6ed-57b3158def7e/displayicon.png"
+ },
+ {
+  "file": "valorant/map-ascent.webp",
+  "url": "https://media.valorant-api.com/maps/7eaecc1b-4337-bbf6-6ab9-04b8f06b3319/listviewicon.png"
+ },
+ {
+  "file": "valorant/map-haven.webp",
+  "url": "https://media.valorant-api.com/maps/2bee0dc9-4ffe-519b-1cbd-7fbe763a6047/listviewicon.png"
+ },
+ {
+  "file": "valorant/map-bind.webp",
+  "url": "https://media.valorant-api.com/maps/2c9d57ec-4431-9c5e-2939-8f9ef6dd5cba/listviewicon.png"
+ },
+ {
+  "file": "valorant/map-lotus.webp",
+  "url": "https://media.valorant-api.com/maps/2fe4ed3a-450a-948b-6d6b-e89a78e680a9/listviewicon.png"
+ },
+ {
+  "file": "valorant/map-icebox.webp",
+  "url": "https://media.valorant-api.com/maps/e2ad5c54-4114-a870-9641-8ea21279579a/listviewicon.png"
+ },
+ {
+  "file": "valorant/map-split.webp",
+  "url": "https://media.valorant-api.com/maps/d960549e-485c-e861-8d71-aa9d1aed12a2/listviewicon.png"
+ },
+ {
+  "file": "counter-strike-2/cover.webp",
+  "steam": 730,
+  "asset": "library_capsule"
+ },
+ {
+  "file": "counter-strike-2/banner.webp",
+  "steam": 730,
+  "asset": "library_hero"
+ },
+ {
+  "file": "counter-strike-2/background.webp",
+  "steam": 730,
+  "asset": "raw_page_background|library_hero"
+ },
+ {
+  "file": "counter-strike-2/logo.svg",
+  "url": "https://cdn.simpleicons.org/counterstrike/ffffff"
+ },
+ {
+  "file": "counter-strike-2/skin-awp-dragon-lore.webp",
+  "url": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwiYbf_jdk4veqYaF7IfysCnWRxuF4j-B-Xxa_nBovp3Pdwtj9cC_GaAd0DZdwQu9fuhS4kNy0NePntVTbjYpCyyT_3CgY5i9j_a9cBkcCWUKV"
+ },
+ {
+  "file": "counter-strike-2/skin-ak-47-redline.webp",
+  "url": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiFO0POlPPNSI_-RHGavzedxuPUnFniykEtzsWWBzoyuIiifaAchDZUjTOZe4RC_w4buM-6z7wzbgokUyzK-0H08hRGDMA"
+ },
+ {
+  "file": "counter-strike-2/skin-m4a4-howl.webp",
+  "url": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL8ypexwiFO0P_6afVSKP-EAm6extF6ueZhW2exwkl2tmTXwt39eCiUPQR2DMN4TOVetUK8xoLgM-K341eM2otDnC6okGoXufBz_TAB"
+ },
+ {
+  "file": "counter-strike-2/skin-awp-asiimov.webp",
+  "url": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwiYbf_jdk7uW-V6V-Kf2cGFidxOp_pewnF3nhxEt0sGnSzN76dH3GOg9xC8FyEORftRe-x9PuYurq71bW3d8UnjK-0H0YSTpMGQ"
+ },
+ {
+  "file": "counter-strike-2/skin-desert-eagle-blaze.webp",
+  "url": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL1m5fn8Sdk7vORbqhsLfWAMWuZxuZi_uI_TX6wxxkjsGXXnImsJ37COlUoWcByEOMOtxa5kdXmNu3htVPZjN1bjXKpkHLRfQU"
+ },
+ {
+  "file": "counter-strike-2/skin-ak-47-fire-serpent.webp",
+  "url": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiFO0PSneqF-JeKDC2mE_u995LZWTTuygxIYvzSCkpu3cnvFPQB2DpUkROFY4Rntw93lP7i241DbiI1BxSuviHlKunk_6-sHU71lpPMTRLyP4Q"
+ },
+ {
+  "file": "counter-strike-2/skin-m4a1-s-hyper-beast.webp",
+  "url": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL8ypexwjFS4_ega6F_H_OGMWrEwL9JuPh5SjuMlxgmoCm6lob-KT-JbwF1WZEjR-YJskK9k9XiYePltAeNjYlAxSn5j34dvCZstb4LB6Ut-7qX0V8Xkv5_2A"
+ },
+ {
+  "file": "counter-strike-2/skin-glock-18-fade.webp",
+  "url": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL2kpnj9h1a7s2oaaBoH_yaCW-Ej-8u5bZvHnq1w0Vz62TUzNj4eCiVblMmXMAkROJeskLpkdXjMrzksVTAy9US8PY25So"
+ },
+ {
+  "file": "counter-strike-2/skin-usp-s-kill-confirmed.webp",
+  "url": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLkjYbf7itX6vytbbZSI-WsG3SA_uV_vO1WTCa9kxQ1vjiBpYPwJiPTcFB2Xpp5TO5cskG9lYCxZu_jsVCL3o4Xnij23ClO5ik9tegFA_It8qHJz1aWe-uc160"
+ },
+ {
+  "file": "counter-strike-2/skin-karambit-doppler.webp",
+  "url": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL6kJ_m-B1Q7uCvZaZkNM-SA1iSze91u_FsTju_qhAmoT-Jn4bjJC_4Ml93UtZuRLQPsBawkNfiMbnl5AKMiopCnin7iCJBv31j4rkBBKEg-6zUjV3GY6p9v8dpLWT3Fg"
+ },
+ {
+  "file": "rocket-league/logo.webp",
+  "steam": 252950,
+  "asset": "logo.png"
+ },
+ {
+  "file": "rocket-league/cover.webp",
+  "steam": 252950,
+  "asset": "library_capsule"
+ },
+ {
+  "file": "rocket-league/banner.webp",
+  "steam": 252950,
+  "asset": "library_hero"
+ },
+ {
+  "file": "rocket-league/background.webp",
+  "steam": 252950,
+  "asset": "raw_page_background|library_hero"
+ },
+ {
+  "file": "fortnite/logo.svg",
+  "url": "https://cdn.simpleicons.org/fortnite/ffffff"
+ },
+ {
+  "file": "fortnite/cover.webp",
+  "url": "https://fortnite-api.com/images/cosmetics/br/loadingscreen_main/background.png"
+ },
+ {
+  "file": "fortnite/banner.webp",
+  "url": "https://fortnite-api.com/images/cosmetics/br/loadingscreen_main/background.png"
+ },
+ {
+  "file": "fortnite/background.webp",
+  "url": "https://fortnite-api.com/images/cosmetics/br/loadingscreen_main/background.png"
+ },
+ {
+  "file": "fortnite/skin-peely.webp",
+  "url": "https://fortnite-api.com/images/cosmetics/br/cid_349_athena_commando_m_banana/featured.png"
+ },
+ {
+  "file": "fortnite/skin-drift.webp",
+  "url": "https://fortnite-api.com/images/cosmetics/br/cid_161_athena_commando_m_drift/featured.png"
+ },
+ {
+  "file": "fortnite/skin-omega.webp",
+  "url": "https://fortnite-api.com/images/cosmetics/br/cid_116_athena_commando_m_carbideblack/featured.png"
+ },
+ {
+  "file": "fortnite/skin-the-reaper.webp",
+  "url": "https://fortnite-api.com/images/cosmetics/br/cid_084_athena_commando_m_assassin/featured.png"
+ },
+ {
+  "file": "fortnite/skin-midas.webp",
+  "url": "https://fortnite-api.com/images/cosmetics/br/cid_694_athena_commando_m_catburglar/featured.png"
+ },
+ {
+  "file": "fortnite/skin-catalyst.webp",
+  "url": "https://fortnite-api.com/images/cosmetics/br/cid_486_athena_commando_f_streetracerdrift/featured.png"
+ },
+ {
+  "file": "fortnite/skin-brite-bomber.webp",
+  "url": "https://fortnite-api.com/images/cosmetics/br/cid_044_athena_commando_f_scipop/featured.png"
+ },
+ {
+  "file": "fortnite/skin-black-knight.webp",
+  "url": "https://fortnite-api.com/images/cosmetics/br/cid_035_athena_commando_m_medieval/featured.png"
+ },
+ {
+  "file": "fortnite/skin-raven.webp",
+  "url": "https://fortnite-api.com/images/cosmetics/br/cid_102_athena_commando_m_raven/featured.png"
+ },
+ {
+  "file": "fortnite/skin-lynx.webp",
+  "url": "https://fortnite-api.com/images/cosmetics/br/cid_286_athena_commando_f_neoncat/featured.png"
+ },
+ {
+  "file": "fortnite/skin-meowscles.webp",
+  "url": "https://fortnite-api.com/images/cosmetics/br/cid_693_athena_commando_m_buffcat/featured.png"
+ },
+ {
+  "file": "call-of-duty/logo.webp",
+  "steam": 1938090,
+  "asset": "logo.png"
+ },
+ {
+  "file": "call-of-duty/cover.webp",
+  "steam": 1938090,
+  "asset": "library_capsule"
+ },
+ {
+  "file": "call-of-duty/banner.webp",
+  "steam": 1938090,
+  "asset": "library_hero"
+ },
+ {
+  "file": "call-of-duty/background.webp",
+  "steam": 1938090,
+  "asset": "raw_page_background|library_hero"
+ },
+ {
+  "file": "grand-theft-auto-v/logo.webp",
+  "steam": 271590,
+  "asset": "logo.png"
+ },
+ {
+  "file": "grand-theft-auto-v/cover.webp",
+  "steam": 271590,
+  "asset": "library_capsule"
+ },
+ {
+  "file": "grand-theft-auto-v/banner.webp",
+  "steam": 271590,
+  "asset": "library_hero"
+ },
+ {
+  "file": "grand-theft-auto-v/background.webp",
+  "steam": 271590,
+  "asset": "raw_page_background|library_hero"
+ },
+ {
+  "file": "ea-sports-fc-26/cover.webp",
+  "steam": 3405690,
+  "asset": "library_capsule"
+ },
+ {
+  "file": "ea-sports-fc-26/banner.webp",
+  "steam": 3405690,
+  "asset": "library_hero"
+ },
+ {
+  "file": "ea-sports-fc-26/background.webp",
+  "steam": 3405690,
+  "asset": "raw_page_background|library_hero"
+ },
+ {
+  "file": "dota-2/logo.webp",
+  "steam": 570,
+  "asset": "logo.png"
+ },
+ {
+  "file": "dota-2/cover.webp",
+  "steam": 570,
+  "asset": "library_capsule"
+ },
+ {
+  "file": "dota-2/banner.webp",
+  "steam": 570,
+  "asset": "library_hero"
+ },
+ {
+  "file": "dota-2/background.webp",
+  "steam": 570,
+  "asset": "raw_page_background|library_hero"
+ },
+ {
+  "file": "dota-2/hero-axe.webp",
+  "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/axe.png"
+ },
+ {
+  "file": "dota-2/hero-pudge.webp",
+  "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/pudge.png"
+ },
+ {
+  "file": "dota-2/hero-invoker.webp",
+  "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/invoker.png"
+ },
+ {
+  "file": "dota-2/hero-juggernaut.webp",
+  "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/juggernaut.png"
+ },
+ {
+  "file": "dota-2/hero-crystal_maiden.webp",
+  "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/crystal_maiden.png"
+ },
+ {
+  "file": "dota-2/hero-antimage.webp",
+  "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/antimage.png"
+ },
+ {
+  "file": "dota-2/hero-phantom_assassin.webp",
+  "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/phantom_assassin.png"
+ },
+ {
+  "file": "dota-2/hero-lina.webp",
+  "url": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/heroes/lina.png"
+ },
+ {
+  "file": "rainbow-six-siege/logo.webp",
+  "steam": 359550,
+  "asset": "logo.png"
+ },
+ {
+  "file": "rainbow-six-siege/cover.webp",
+  "steam": 359550,
+  "asset": "library_capsule"
+ },
+ {
+  "file": "rainbow-six-siege/banner.webp",
+  "steam": 359550,
+  "asset": "library_hero"
+ },
+ {
+  "file": "rainbow-six-siege/background.webp",
+  "steam": 359550,
+  "asset": "raw_page_background|library_hero"
+ }
+]

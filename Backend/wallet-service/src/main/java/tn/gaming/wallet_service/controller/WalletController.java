@@ -1,8 +1,10 @@
 package tn.gaming.wallet_service.controller;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import tn.gaming.wallet_service.dto.WalletRequest;
 import tn.gaming.wallet_service.entity.Wallet;
 import tn.gaming.wallet_service.entity.WalletTransaction;
 import tn.gaming.wallet_service.repository.WalletTransactionRepository;
@@ -36,11 +38,12 @@ public class WalletController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Wallet create(@RequestBody Wallet w) {
-        return service.create(w);
+    public Wallet create(@Valid @RequestBody WalletRequest request) {
+        return service.create(request);
     }
 
     @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         service.delete(id);
     }

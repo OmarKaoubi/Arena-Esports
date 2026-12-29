@@ -98,4 +98,17 @@ class WalletServiceApplicationTests {
         mvc.perform(get("/api/wallets/player/hedi/transactions").with(user("hedi", "PLAYER")))
                 .andExpect(jsonPath("$[0].itemName").value("Ninja Skin"));
     }
+
+    @Test
+    void crudAdministrateurValide() throws Exception {
+        String body = "{\"playerId\":\"%s\",\"balance\":%d}";
+        mvc.perform(post("/api/wallets").contentType("application/json").content(body.formatted("", 10)).with(user("chef", "ADMIN")))
+                .andExpect(status().isBadRequest()).andExpect(content().contentType("application/problem+json"));
+        mvc.perform(post("/api/wallets").contentType("application/json").content(body.formatted("crud-admin", -1)).with(user("chef", "ADMIN"))).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/wallets").contentType("application/json").content(body.formatted("crud-admin", 40)).with(user("chef", "ADMIN")))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.balance").value(40));
+        mvc.perform(post("/api/wallets").contentType("application/json").content(body.formatted("crud-admin", 40)).with(user("chef", "ADMIN"))).andExpect(status().isConflict());
+        mvc.perform(delete("/api/wallets/" + wallets.findByPlayer("crud-admin").getId()).with(user("chef", "ADMIN"))).andExpect(status().isNoContent());
+        mvc.perform(get("/api/wallets/999999").with(user("chef", "ADMIN"))).andExpect(status().isNotFound());
+    }
 }

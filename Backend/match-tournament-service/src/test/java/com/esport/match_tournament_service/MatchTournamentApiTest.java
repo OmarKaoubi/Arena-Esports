@@ -595,4 +595,75 @@ class MatchTournamentApiTest {
         expect(200, call("PUT", "/api/admin/users/blocked-1/block", null, admin));
         expect(409, call("POST", "/api/tournaments/" + tid + "/participants/blocked-1", null, org));
     }
+
+    /** Catalogue : lecture publique, écriture par l'administrateur, règles de suppression et d'utilisation. */
+    @Test
+    void gameCatalogueIsPublicAndManagedByTheAdministrator() throws Exception {
+        String admin = token("gm-admin", "Admin", "ADMIN");
+        String org = token("gm-org", "Orga", "ORGANIZER");
+        JsonNode games = json(call("GET", "/api/games", null, null));
+        assertEquals(10, games.size());
+        assertEquals("VALORANT", json(call("GET", "/api/games/valorant", null, null)).get("name").asText());
+        assertEquals("League of Legends", json(call("GET", "/api/games/1", null, null)).get("name").asText());
+        assertTrue(json(call("GET", "/api/games/2/items", null, null)).size() > 20);
+        expect(404, call("GET", "/api/games/inconnu", null, null));
+
+        String game = "{\"slug\":\"test-game\",\"name\":\"Test\",\"publisher\":\"P\",\"developer\":\"D\",\"releaseYear\":2020,\"categories\":\"FPS, Sport\","
+                + "\"teamFormat\":\"1 contre 1\",\"tagline\":\"T\",\"description\":\"D\",\"accent\":\"#ffffff\",\"active\":%s}";
+        expect(401, call("POST", "/api/games", game.formatted(true), null));
+        expect(403, call("POST", "/api/games", game.formatted(true), org));
+        var created = call("POST", "/api/games", game.formatted(true), admin);
+        expect(201, created);
+        long id = json(created).get("id").asLong();
+        assertTrue(id > 10);
+        assertEquals("Sport", json(created).get("categories").get(1).asText());
+        expect(409, call("POST", "/api/games", game.formatted(true), admin));                                      // même adresse
+        expect(400, call("PUT", "/api/games/" + id, game.formatted(true).replace("#ffffff", "blanc"), admin));
+
+        String item = "{\"kind\":\"SKIN\",\"name\":\"Skin\",\"imageUrl\":\"%s\"}";
+        expect(400, call("POST", "/api/games/" + id + "/items", item.formatted("javascript:alert(1)"), admin));
+        var added = call("POST", "/api/games/" + id + "/items", item.formatted("/games/x.svg"), admin);
+        expect(201, added);
+        expect(409, call("POST", "/api/games/" + id + "/items", item.formatted("/games/x.svg"), admin));
+        expect(404, call("DELETE", "/api/games/1/items/" + json(added).get("id").asLong(), null, admin));          // élément d'un autre jeu
+
+        String tournament = "{\"name\":\"Jeu inconnu\",\"gameId\":%d}";
+        expect(400, call("POST", "/api/tournaments", tournament.formatted(999), org));
+        expect(200, call("PUT", "/api/games/" + id, game.formatted(false), admin));                                // retiré du catalogue
+        expect(400, call("POST", "/api/tournaments", tournament.formatted(id), org));
+        expect(200, call("PUT", "/api/games/" + id, game.formatted(true), admin));
+        long t = json(call("POST", "/api/tournaments", tournament.formatted(id), org)).get("id").asLong();
+        expect(409, call("DELETE", "/api/games/" + id, null, admin));                                              // utilisé
+        expect(204, call("DELETE", "/api/tournaments/" + t, null, admin));
+        expect(204, call("DELETE", "/api/games/" + id, null, admin));
+    }
+
+    @Test
+    void newsCiteTheirSourceAndProblemDetailsDescribeErrors() throws Exception {
+        String admin = token("ar-admin", "Admin", "ADMIN");
+        JsonNode news = json(call("GET", "/api/articles?kind=NEWS&size=50", null, null));
+        assertEquals(8, news.get("totalElements").asInt());
+        news.get("content").forEach(a -> assertTrue(a.get("sourceUrl").asText().startsWith("https://")));
+        assertEquals(1, json(call("GET", "/api/articles?kind=GUIDE&gameId=2", null, null)).get("totalElements").asInt());
+
+        String article = "{\"kind\":\"%s\",\"title\":\"T\",\"summary\":\"S\",\"body\":\"B\",\"sourceName\":\"NexusPlay\"}";
+        var refused = call("POST", "/api/articles", article.formatted("NEWS"), admin);
+        expect(400, refused);
+        assertEquals("application/problem+json", refused.headers().firstValue("Content-Type").orElse(""));
+        for (String field : new String[]{"type", "title", "status", "detail", "instance", "message"}) {
+            assertTrue(field.equals("type") || json(refused).has(field), refused.body());
+        }
+        var created = call("POST", "/api/articles", article.formatted("GUIDE"), admin);
+        expect(201, created);
+        expect(403, call("DELETE", "/api/articles/" + json(created).get("id").asLong(), null, token("ar-p", "P", "PLAYER")));
+        expect(204, call("DELETE", "/api/articles/" + json(created).get("id").asLong(), null, admin));
+    }
+
+    @Test
+    void openApiIsPublicAndHidesInternalEndpoints() throws Exception {
+        var docs = call("GET", "/v3/api-docs", null, null);
+        expect(200, docs);
+        assertTrue(docs.body().contains("bearerFormat") && docs.body().contains("/api/tournaments/{id}/register"));
+        assertTrue(!docs.body().contains("/internal/"));
+    }
 }
