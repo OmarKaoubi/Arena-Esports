@@ -1,5 +1,6 @@
 package com.esport.rating_service.service;
 
+import com.esport.rating_service.dto.RatingRequest;
 import com.esport.rating_service.dto.RatingResponse;
 import com.esport.rating_service.entity.PlayerRating;
 import com.esport.rating_service.entity.ProcessedMatch;
@@ -72,10 +73,7 @@ public class RatingService {
 
     @Transactional(readOnly = true)
     public RatingResponse getRating(String playerId, Long gameId) {
-        return ratingRepository.findByPlayerIdAndGameId(playerId, gameId)
-                .map(RatingResponse::from)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "Aucun classement pour le joueur " + playerId + " sur le jeu " + gameId));
+        return RatingResponse.from(find(playerId, gameId));
     }
 
     @Transactional(readOnly = true)
@@ -87,6 +85,34 @@ public class RatingService {
     public List<RatingResponse> batch(Long gameId, Collection<String> playerIds) {
         if (playerIds.isEmpty()) return List.of();
         return ratingRepository.findByGameIdAndPlayerIdIn(gameId, playerIds).stream().map(RatingResponse::from).toList();
+    }
+
+    @Transactional
+    public RatingResponse create(RatingRequest request) {
+        if (ratingRepository.findByPlayerIdAndGameId(request.playerId(), request.gameId()).isPresent()) {
+            throw new IllegalStateException("Ce joueur est déjà classé sur ce jeu");
+        }
+        return RatingResponse.from(ratingRepository.saveAndFlush(PlayerRating.builder()
+                .playerId(request.playerId()).displayName(request.playerName())
+                .gameId(request.gameId()).elo(request.elo()).build()));
+    }
+
+    @Transactional
+    public RatingResponse correct(String playerId, Long gameId, int elo) {
+        PlayerRating rating = find(playerId, gameId);
+        rating.setElo(elo);
+        return RatingResponse.from(ratingRepository.saveAndFlush(rating));
+    }
+
+    @Transactional
+    public void delete(String playerId, Long gameId) {
+        ratingRepository.delete(find(playerId, gameId));
+    }
+
+    private PlayerRating find(String playerId, Long gameId) {
+        return ratingRepository.findByPlayerIdAndGameId(playerId, gameId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Aucun classement pour le joueur " + playerId + " sur le jeu " + gameId));
     }
 
     private PlayerRating getOrCreate(String playerId, Long gameId) {

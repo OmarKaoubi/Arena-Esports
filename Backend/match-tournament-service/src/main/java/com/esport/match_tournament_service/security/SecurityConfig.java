@@ -33,14 +33,14 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
+                        .requestMatchers("/actuator/health/**", "/actuator/info", "/v3/api-docs/**").permitAll()
                         // statut d'un compte, demandé par la gateway (qui bloque elle-même /internal/** de l'extérieur)
                         .requestMatchers(HttpMethod.GET, "/internal/accounts/*/status").permitAll()
                         // gestion des comptes (bloquer / débloquer / supprimer) : administrateur uniquement
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         // VISITEUR (non connecté) : consultation seule des données publiques
                         .requestMatchers(HttpMethod.GET, "/api/tournaments/**", "/api/matches/**", "/api/ratings/**",
-                                "/api/stats/**", "/api/players/**").permitAll()
+                                "/api/stats/**", "/api/players/**", "/api/games/**", "/api/articles/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
                         // tout utilisateur connecté (PLAYER, ORGANIZER, ADMIN) modifie son propre profil
                         .requestMatchers(HttpMethod.PUT, "/api/me").authenticated()
@@ -52,6 +52,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/tournaments/*/register").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/tournaments/*/register").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/tournaments/*/participants/*").hasAnyRole("ORGANIZER", "ADMIN")
+                        // catalogue des jeux et articles : administrateur uniquement
+                        .requestMatchers("/api/games/**", "/api/articles/**").hasRole("ADMIN")
                         // suppression : réservée à l'administrateur
                         .requestMatchers(HttpMethod.DELETE, "/api/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").hasAnyRole("ORGANIZER", "ADMIN")
