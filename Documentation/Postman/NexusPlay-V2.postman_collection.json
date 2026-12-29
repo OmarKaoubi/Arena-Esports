@@ -1,0 +1,2554 @@
+{
+ "info": {
+  "name": "NexusPlay V2 · tous les microservices par la gateway",
+  "description": "Lancer d'abord le dossier 0, puis n'importe quel dossier, ou toute la collection avec le Runner. Comptes de démonstration locaux.",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "variable": [
+  {
+   "key": "gateway",
+   "value": "http://localhost:8090"
+  },
+  {
+   "key": "keycloak",
+   "value": "http://localhost:8180"
+  }
+ ],
+ "event": [
+  {
+   "listen": "prerequest",
+   "script": {
+    "type": "text/javascript",
+    "exec": [
+     "const d = new Date(Date.now() + 20 * 864e5);",
+     "pm.collectionVariables.set('deadline', d.toISOString().slice(0, 10));"
+    ]
+   }
+  }
+ ],
+ "item": [
+  {
+   "name": "0. Connexion (à lancer en premier)",
+   "description": "Jetons valables 15 minutes, gardés dans les variables de la collection.",
+   "item": [
+    {
+     "name": "Jeton de admin",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      },
+      "url": "{{keycloak}}/realms/esport/protocol/openid-connect/token",
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password",
+         "type": "text"
+        },
+        {
+         "key": "client_id",
+         "value": "esport-web",
+         "type": "text"
+        },
+        {
+         "key": "username",
+         "value": "admin",
+         "type": "text"
+        },
+        {
+         "key": "password",
+         "value": "admin",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));",
+         "pm.collectionVariables.set('token_admin', pm.response.json().access_token);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Jeton de organizer",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      },
+      "url": "{{keycloak}}/realms/esport/protocol/openid-connect/token",
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password",
+         "type": "text"
+        },
+        {
+         "key": "client_id",
+         "value": "esport-web",
+         "type": "text"
+        },
+        {
+         "key": "username",
+         "value": "organizer",
+         "type": "text"
+        },
+        {
+         "key": "password",
+         "value": "organizer",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));",
+         "pm.collectionVariables.set('token_organizer', pm.response.json().access_token);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Jeton de player",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      },
+      "url": "{{keycloak}}/realms/esport/protocol/openid-connect/token",
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password",
+         "type": "text"
+        },
+        {
+         "key": "client_id",
+         "value": "esport-web",
+         "type": "text"
+        },
+        {
+         "key": "username",
+         "value": "player",
+         "type": "text"
+        },
+        {
+         "key": "password",
+         "value": "player",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));",
+         "pm.collectionVariables.set('token_player', pm.response.json().access_token);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Jeton de coach",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      },
+      "url": "{{keycloak}}/realms/esport/protocol/openid-connect/token",
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password",
+         "type": "text"
+        },
+        {
+         "key": "client_id",
+         "value": "esport-web",
+         "type": "text"
+        },
+        {
+         "key": "username",
+         "value": "coach",
+         "type": "text"
+        },
+        {
+         "key": "password",
+         "value": "coach",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));",
+         "pm.collectionVariables.set('token_coach', pm.response.json().access_token);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Jeton de recruiter",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      },
+      "url": "{{keycloak}}/realms/esport/protocol/openid-connect/token",
+      "body": {
+       "mode": "urlencoded",
+       "urlencoded": [
+        {
+         "key": "grant_type",
+         "value": "password",
+         "type": "text"
+        },
+        {
+         "key": "client_id",
+         "value": "esport-web",
+         "type": "text"
+        },
+        {
+         "key": "username",
+         "value": "recruiter",
+         "type": "text"
+        },
+        {
+         "key": "password",
+         "value": "recruiter",
+         "type": "text"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));",
+         "pm.collectionVariables.set('token_recruiter', pm.response.json().access_token);"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "1. Sécurité",
+   "description": "",
+   "item": [
+    {
+     "name": "401 : sans jeton",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/tournaments",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Coupe Postman {{$timestamp}}\",\n  \"gameId\": 1,\n  \"maxParticipants\": 2\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('401 attendu', () => pm.response.to.have.status(401));",
+         "pm.test('Problem Details', () => pm.expect(pm.response.json()).to.include.keys('title', 'status', 'detail'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "403 : un joueur ne crée pas de tournoi",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/tournaments",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_player}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Coupe Postman {{$timestamp}}\",\n  \"gameId\": 1,\n  \"maxParticipants\": 2\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('403 attendu', () => pm.response.to.have.status(403));",
+         "pm.test('Problem Details', () => pm.expect(pm.response.json()).to.include.keys('title', 'status', 'detail'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "403 : portefeuilles réservés à admin",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/wallets",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_player}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('403 attendu', () => pm.response.to.have.status(403));",
+         "pm.test('Problem Details', () => pm.expect(pm.response.json()).to.include.keys('title', 'status', 'detail'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "403 : chemin interne fermé, même pour admin",
+     "request": {
+      "method": "PUT",
+      "header": [],
+      "url": "{{gateway}}/wallet-service/internal/wallets/player/x/credit?amount=1",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_admin}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('403 attendu', () => pm.response.to.have.status(403));",
+         "pm.test('Problem Details', () => pm.expect(pm.response.json()).to.include.keys('title', 'status', 'detail'));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "2. match-tournament-service",
+   "description": "",
+   "item": [
+    {
+     "name": "Mon profil",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/me",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_player}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));",
+         "pm.collectionVariables.set('player_id', pm.response.json().id);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Les jeux",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/games",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Créer un tournoi",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/tournaments",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_organizer}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Coupe Postman {{$timestamp}}\",\n  \"gameId\": 1,\n  \"maxParticipants\": 2\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('201 attendu', () => pm.response.to.have.status(201));",
+         "pm.collectionVariables.set('crud_id', pm.response.json().id);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lire",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/tournaments/{{crud_id}}",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Modifier",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/tournaments/{{crud_id}}",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_organizer}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Coupe Postman modifiée {{$timestamp}}\",\n  \"gameId\": 1,\n  \"maxParticipants\": 16\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "400 : données invalides",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/tournaments",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_organizer}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"\",\n  \"gameId\": 1,\n  \"maxParticipants\": 8\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('400 attendu', () => pm.response.to.have.status(400));",
+         "pm.test('Problem Details', () => pm.expect(pm.response.json()).to.include.keys('title', 'status', 'detail'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Supprimer",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": "{{gateway}}/api/tournaments/{{crud_id}}",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_admin}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('204 attendu', () => pm.response.to.have.status(204));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "404 ensuite",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/tournaments/{{crud_id}}",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('404 attendu', () => pm.response.to.have.status(404));",
+         "pm.test('Problem Details', () => pm.expect(pm.response.json()).to.include.keys('title', 'status', 'detail'));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "3. rating-service",
+   "description": "",
+   "item": [
+    {
+     "name": "Classement League of Legends",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/ratings?gameId=1",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Créer",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/ratings",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_admin}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"playerId\": \"postman\",\n  \"playerName\": \"Postman\",\n  \"gameId\": 1,\n  \"elo\": 1000\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('201 attendu', () => pm.response.to.have.status(201));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lire",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/ratings/players/postman?gameId=1",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Modifier",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/ratings/players/postman?gameId=1",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_admin}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"elo\": 1100,\n  \"wins\": 1,\n  \"losses\": 0\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "400 : ELO négatif",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/ratings",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_admin}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"playerId\": \"x\",\n  \"playerName\": \"x\",\n  \"gameId\": 1,\n  \"elo\": -5\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('400 attendu', () => pm.response.to.have.status(400));",
+         "pm.test('Problem Details', () => pm.expect(pm.response.json()).to.include.keys('title', 'status', 'detail'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Supprimer",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": "{{gateway}}/api/ratings/players/postman?gameId=1",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_admin}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('204 attendu', () => pm.response.to.have.status(204));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "4. coaching-service",
+   "description": "",
+   "item": [
+    {
+     "name": "Les offres",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/coaching/offers",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Créer",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/coaching/offers",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_coach}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"gameId\": 1,\n  \"title\": \"Offre Postman\",\n  \"description\": \"Séance test\",\n  \"level\": \"BEGINNER\",\n  \"price\": 10,\n  \"durationMinutes\": 60\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('201 attendu', () => pm.response.to.have.status(201));",
+         "pm.collectionVariables.set('offer_id', pm.response.json().id);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lire",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/coaching/offers/{{offer_id}}",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Modifier",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/coaching/offers/{{offer_id}}",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_coach}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"gameId\": 1,\n  \"title\": \"Offre Postman\",\n  \"description\": \"Séance test\",\n  \"level\": \"ADVANCED\",\n  \"price\": 15,\n  \"durationMinutes\": 60\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "400 : durée invalide",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/coaching/offers",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_coach}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"gameId\": 1,\n  \"title\": \"x\",\n  \"level\": \"BEGINNER\",\n  \"price\": 10,\n  \"durationMinutes\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('400 attendu', () => pm.response.to.have.status(400));",
+         "pm.test('Problem Details', () => pm.expect(pm.response.json()).to.include.keys('title', 'status', 'detail'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Supprimer",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": "{{gateway}}/api/coaching/offers/{{offer_id}}",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_coach}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('204 attendu', () => pm.response.to.have.status(204));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "5. wallet-service",
+   "description": "",
+   "item": [
+    {
+     "name": "Mon portefeuille",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/wallets/player/{{player_id}}",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_player}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Créer",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/wallets",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_admin}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"playerId\": \"postman-{{$timestamp}}\",\n  \"balance\": 100\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('201 attendu', () => pm.response.to.have.status(201));",
+         "pm.collectionVariables.set('wallet_id', pm.response.json().id);",
+         "pm.collectionVariables.set('wallet_player', pm.response.json().playerId);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lire",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/wallets/{{wallet_id}}",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_admin}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Créditer",
+     "request": {
+      "method": "PUT",
+      "header": [],
+      "url": "{{gateway}}/api/wallets/player/{{wallet_player}}/credit?amount=50",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_admin}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "400 : solde insuffisant",
+     "request": {
+      "method": "PUT",
+      "header": [],
+      "url": "{{gateway}}/api/wallets/player/{{wallet_player}}/debit?amount=5000",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_admin}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('400 attendu', () => pm.response.to.have.status(400));",
+         "pm.test('Problem Details', () => pm.expect(pm.response.json()).to.include.keys('title', 'status', 'detail'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Supprimer",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": "{{gateway}}/api/wallets/{{wallet_id}}",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_admin}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('204 attendu', () => pm.response.to.have.status(204));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "6. store-inventory-service",
+   "description": "",
+   "item": [
+    {
+     "name": "La boutique",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/store/items",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Créer un objet",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/store/items",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_admin}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Badge Postman\",\n  \"description\": \"Test\",\n  \"type\": \"BADGE\",\n  \"price\": 10,\n  \"available\": true\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('201 attendu', () => pm.response.to.have.status(201));",
+         "pm.collectionVariables.set('item_id', pm.response.json().id);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lire",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/store/items/{{item_id}}",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Modifier",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/store/items/{{item_id}}",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_admin}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Badge Postman\",\n  \"description\": \"Test\",\n  \"type\": \"BADGE\",\n  \"price\": 20,\n  \"available\": true\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "400 : prix négatif",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/store/items",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_admin}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"x\",\n  \"type\": \"BADGE\",\n  \"price\": -1,\n  \"available\": true\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('400 attendu', () => pm.response.to.have.status(400));",
+         "pm.test('Problem Details', () => pm.expect(pm.response.json()).to.include.keys('title', 'status', 'detail'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Supprimer",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": "{{gateway}}/api/store/items/{{item_id}}",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_admin}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('204 attendu', () => pm.response.to.have.status(204));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "7. recruitment-service",
+   "description": "",
+   "item": [
+    {
+     "name": "Les offres",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/openings",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Créer",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/openings",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_recruiter}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"organizationId\": 1,\n  \"gameId\": 1,\n  \"title\": \"Support Postman\",\n  \"requiredRole\": \"Support\",\n  \"minElo\": 0,\n  \"region\": \"Afrique\",\n  \"deadline\": \"{{deadline}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('201 attendu', () => pm.response.to.have.status(201));",
+         "pm.collectionVariables.set('opening_id', pm.response.json().id);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lire",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/openings/{{opening_id}}",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Modifier",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/openings/{{opening_id}}",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_recruiter}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"organizationId\": 1,\n  \"gameId\": 1,\n  \"title\": \"Support Postman\",\n  \"requiredRole\": \"Support\",\n  \"minElo\": 900,\n  \"region\": \"Afrique\",\n  \"deadline\": \"{{deadline}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "400 : titre vide",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/openings",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_recruiter}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"organizationId\": 1,\n  \"gameId\": 1,\n  \"title\": \"\",\n  \"requiredRole\": \"Support\",\n  \"minElo\": 0,\n  \"region\": \"Afrique\",\n  \"deadline\": \"{{deadline}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('400 attendu', () => pm.response.to.have.status(400));",
+         "pm.test('Problem Details', () => pm.expect(pm.response.json()).to.include.keys('title', 'status', 'detail'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Supprimer",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": "{{gateway}}/api/openings/{{opening_id}}",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_recruiter}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('204 attendu', () => pm.response.to.have.status(204));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "8. smart-training-service",
+   "description": "",
+   "item": [
+    {
+     "name": "Statistiques du joueur",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/training/players/{{player_id}}/stats",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Créer une organisation",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/training/organisations",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_admin}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Équipe Postman {{$timestamp}}\",\n  \"city\": \"Tunis\",\n  \"game_id\": 1,\n  \"target_elo\": 1000,\n  \"min_matches\": 1,\n  \"min_win_rate\": 10\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('201 attendu', () => pm.response.to.have.status(201));",
+         "pm.collectionVariables.set('org_id', pm.response.json().id);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lire",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/training/organisations/{{org_id}}",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Modifier",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/training/organisations/{{org_id}}",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_admin}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Équipe Postman {{$timestamp}}\",\n  \"city\": \"Sousse\",\n  \"game_id\": 1,\n  \"target_elo\": 1100,\n  \"min_matches\": 1,\n  \"min_win_rate\": 10\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Supprimer",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": "{{gateway}}/api/training/organisations/{{org_id}}",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_admin}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('204 attendu', () => pm.response.to.have.status(204));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "9. stream-service (microservice avancé partagé)",
+   "description": "",
+   "item": [
+    {
+     "name": "Les directs",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/streams/live",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Créer un direct",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/streams",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_player}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"title\": \"Direct Postman\",\n  \"gameCode\": \"league-of-legends\",\n  \"gameName\": \"League of Legends\",\n  \"platform\": \"TWITCH\",\n  \"streamUrl\": \"https://www.twitch.tv/nexusplay\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('201 attendu', () => pm.response.to.have.status(201));",
+         "pm.collectionVariables.set('stream_id', pm.response.json().id);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Lire",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/streams/{{stream_id}}",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Modifier",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/streams/{{stream_id}}",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_player}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"title\": \"Direct Postman modifié\",\n  \"gameCode\": \"league-of-legends\",\n  \"gameName\": \"League of Legends\",\n  \"platform\": \"TWITCH\",\n  \"streamUrl\": \"https://www.twitch.tv/nexusplay\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "403 : modération réservée à admin",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": "{{gateway}}/api/admin/streams/{{stream_id}}",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_player}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('403 attendu', () => pm.response.to.have.status(403));",
+         "pm.test('Problem Details', () => pm.expect(pm.response.json()).to.include.keys('title', 'status', 'detail'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "Supprimer (admin)",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": "{{gateway}}/api/admin/streams/{{stream_id}}",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_admin}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('204 attendu', () => pm.response.to.have.status(204));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "10. Scénario complet",
+   "description": "",
+   "item": [
+    {
+     "name": "1. ELO de Yacine avant",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/players/{{player_id}}",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));",
+         "pm.collectionVariables.set('elo', ((pm.response.json().ratings || []).find(r => r.gameId === 1) || {elo: 1000}).elo);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "2. Coins avant",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/wallets/player/{{player_id}}",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_player}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));",
+         "pm.collectionVariables.set('coins', pm.response.json().balance);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "3. Leïla crée un tournoi",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/tournaments",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_organizer}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"name\": \"Coupe du scénario {{$timestamp}}\",\n  \"gameId\": 1,\n  \"maxParticipants\": 2\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('201 attendu', () => pm.response.to.have.status(201));",
+         "pm.collectionVariables.set('tid', pm.response.json().id);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "4. Ouvre les inscriptions",
+     "request": {
+      "method": "PUT",
+      "header": [],
+      "url": "{{gateway}}/api/tournaments/{{tid}}/open",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_organizer}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "5. Yacine s'inscrit",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": "{{gateway}}/api/tournaments/{{tid}}/register",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_player}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "6. 409 : déjà inscrit",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": "{{gateway}}/api/tournaments/{{tid}}/register",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_player}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('409 attendu', () => pm.response.to.have.status(409));",
+         "pm.test('Problem Details', () => pm.expect(pm.response.json()).to.include.keys('title', 'status', 'detail'));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "7. Anis s'inscrit",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": "{{gateway}}/api/tournaments/{{tid}}/register",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_coach}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "8. Tirage au sort",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": "{{gateway}}/api/tournaments/{{tid}}/bracket",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_organizer}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('201 attendu', () => pm.response.to.have.status(201));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "9. Le match",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/matches?tournamentId={{tid}}",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));",
+         "const m = (pm.response.json().content || pm.response.json())[0];",
+         "pm.collectionVariables.set('mid', m.id);",
+         "const first = m.firstPlayerId === pm.collectionVariables.get('player_id');",
+         "pm.collectionVariables.set('s1', first ? 3 : 1);",
+         "pm.collectionVariables.set('s2', first ? 1 : 3);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "10. Début du match",
+     "request": {
+      "method": "PUT",
+      "header": [],
+      "url": "{{gateway}}/api/matches/{{mid}}/start",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_organizer}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "11. Score final (événement match.finished)",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": "{{gateway}}/api/matches/{{mid}}/finish",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_organizer}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"firstPlayerScore\": {{s1}},\n  \"secondPlayerScore\": {{s2}}\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));",
+         "setTimeout(() => {}, 3000);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "12. L'ELO a augmenté (OpenFeign)",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/players/{{player_id}}",
+      "description": "",
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));",
+         "const r = pm.response.json().ratings.find(r => r.gameId === 1);",
+         "pm.test('ELO en hausse', () => pm.expect(r.elo).to.be.above(Number(pm.collectionVariables.get('elo'))));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "name": "13. +50 coins (RabbitMQ)",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": "{{gateway}}/api/wallets/player/{{player_id}}",
+      "description": "",
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token_player}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('200 attendu', () => pm.response.to.have.status(200));",
+         "pm.test('+50 coins', () => pm.expect(pm.response.json().balance).to.eql(Number(pm.collectionVariables.get('coins')) + 50));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

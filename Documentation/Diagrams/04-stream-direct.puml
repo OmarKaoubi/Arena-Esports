@@ -15,9 +15,12 @@ participant "match-\ntournament" as M
 P -> W : Nouveau direct « League of Legends »
 W -> G : POST /api/streams + Bearer
 G -> S : lb://stream-service
-S -> D : direct CREATED, empreinte SHA-256 de la clé
-S --> W : 201 + clé de diffusion (montrée une seule fois)
-P -> X : OBS : RTMP live/{id}?key=...
+S --> W : 201, direct CREATED
+W -> G : POST /api/streams/{id}/broadcast/key
+G -> S
+S -> D : empreinte SHA-256 de la clé
+S --> W : 200 + clé (montrée une seule fois)
+P -> X : OBS : RTMP live/{id} ou record/{id} + clé
 X -> S : /internal/mediamtx/auth (secret interne)
 S --> X : 200 seulement si la clé est celle de ce direct
 X -> S : /internal/mediamtx/events (en ligne)

@@ -1,53 +1,60 @@
 @startuml 01-architecture
 !include style.iuml
 title NexusPlay V2 : architecture finale
-left to right direction
+top to bottom direction
 skinparam componentStyle rectangle
 skinparam ComponentBackgroundColor #f1f0ff
 skinparam ComponentBorderColor #6d4bff
 skinparam PackageBorderColor #9aa0bd
+skinparam nodesep 25
+skinparam ranksep 45
 
-actor "Visiteur, joueur, coach,\norganisateur, recruteur, admin" as user
-package "Sites web (Angular 20, Angular, React)" as web {
-  component "NexusPlay :4200" as f1
-  component "Arena Live :4300" as f2
-  component "Smart Training :3000" as f3
-  component "Coaching :4400" as f4
-  component "Boutique :4500" as f5
-  component "Recrutement :4600" as f6
-}
-component "Keycloak :8180\nrealm esport" as kc #d8f7fd
-component "API Gateway :8090\nJWT, CORS, routes lb://,\ndisjoncteurs, Swagger" as gw #dcd6ff
+rectangle "Navigateur\n\nNexusPlay :4200     Arena Live :4300     Smart Training :3000     Coaching :4400     Boutique :4500     Recrutement :4600" as web #d8f7fd
+
+component "Keycloak :8180\nrealm esport, 5 rôles" as kc #e6fbff
+component "**API Gateway :8090**\nJWT, CORS, routes lb://, disjoncteurs, Swagger" as gw #dcd6ff
 component "Eureka :8761\nregistre des services" as eu #dcd6ff
-package "Microservices (aucun port publié)" as ms {
-  component "match-tournament-service\ntournois, matchs, jeux, profils, notifications" as mt
-  component "rating-service\nclassement ELO" as ra
-  component "coaching-service\noffres, créneaux, réservations" as co
-  component "wallet-service\nportefeuille de coins" as wa
-  component "store-inventory-service\nboutique, inventaire" as st
-  component "recruitment-service\noffres, candidatures" as re
-  component "smart-training-service (FastAPI)\nstatistiques, plans" as sm
-  component "stream-service (microservice avancé partagé)\ndirect, chat WebSocket, rediffusions" as sr #ffe3ec
+
+package "Microservices Spring Boot" as ms {
+  component "match-tournament\ntournois, matchs, jeux,\nprofils, notifications" as mt
+  component "rating\nclassement ELO" as ra
+  component "coaching\noffres, créneaux,\nréservations" as co
+  component "wallet\nportefeuille\nde coins" as wa
+  component "store-inventory\nboutique, inventaire" as st
+  component "recruitment\noffres,\ncandidatures" as re
 }
-component "config-server" as cfg #dcd6ff
-queue "RabbitMQ\nesport.exchange\ngaming.events" as mq
-database "MySQL 8.4\nune base par service (6)" as my
-database "PostgreSQL 17\nstream_db, smart_training_db" as pg
-database "Redis 7\nspectateurs en direct" as rd
+package "Smart Training et Stream" as ms2 {
+  component "smart-training\n(FastAPI) plans,\nstatistiques" as sm
+  component "**stream** (partagé)\ndirect, chat,\nrediffusions" as sr #ffe3ec
+}
+
+database "MySQL 8.4\n6 bases" as my
+queue "RabbitMQ 4\nesport.exchange, gaming.events" as mq
+database "PostgreSQL 17\n2 bases" as pg
+database "Redis 7\nspectateurs" as rd
 component "MediaMTX\nRTMP, WebRTC, HLS" as mx #ffe3ec
 
-user --> web
-user ..> kc : connexion OIDC (PKCE)
-web --> gw : HTTP/JSON + jeton
-gw ..> kc : clés publiques (JWKS)
-gw --> eu : cherche les instances
-gw --> ms : lb://nom-du-service
-ms ..> eu : s'inscrit
-co ..> cfg
-ms --> mq : événements
-ms --> my
-sm --> pg
-sr --> pg
-sr --> rd
-sr <--> mx
+web -down-> gw : HTTP + jeton JWT
+web -down-> kc : connexion OIDC
+gw .left.> kc : clés publiques
+gw .right.> eu : adresses
+gw -down-> ms : lb://nom-du-service
+gw -down-> ms2 : lb://nom-du-service
+ms -down-> my : une base par service
+ms <-down-> mq : événements
+ms2 <-down-> mq
+ms2 -down-> pg : une base par service
+sr -down-> rd
+sr -down-> mx
+mt -[hidden]right- ra
+ra -[hidden]right- co
+co -[hidden]right- wa
+wa -[hidden]right- st
+st -[hidden]right- re
+sm -[hidden]right- sr
+
+note bottom of mq
+  Aucun microservice ne publie de port : tout passe par la gateway.
+  Tous s'inscrivent dans Eureka. Coaching lit aussi config-server.
+end note
 @enduml

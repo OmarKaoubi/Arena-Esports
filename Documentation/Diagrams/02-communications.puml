@@ -1,7 +1,9 @@
 @startuml 02-communications
 !include style.iuml
-title Communications entre microservices
+title Communications entre microservices\n\n
 left to right direction
+skinparam nodesep 40
+skinparam ranksep 90
 skinparam componentStyle rectangle
 skinparam ComponentBackgroundColor #f1f0ff
 skinparam ComponentBorderColor #6d4bff
@@ -32,7 +34,7 @@ co -[#d97706,dashed]-> mt : <color:#d97706>coaching.*
 re -[#d97706,dashed]-> mt : <color:#d97706>application.*
 re -[#d97706,dashed]-> co : <color:#d97706>offer.accepted
 st -[#d97706,dashed]-> wa : <color:#d97706>inventory.*
-legend right
+legend bottom
   <color:#6d4bff>Trait plein : appel synchrone (OpenFeign, nom trouvé dans Eureka)
   <color:#d97706>Pointillé : événement asynchrone (RabbitMQ)
   La suppression d'un compte (player.deleted) est écoutée par coaching,
