@@ -62,7 +62,7 @@ def tournaments(monkeypatch):
         "/api/ratings": [{"playerId": "p-3"}, {"playerId": "p-1"}],
     }
 
-    def get(path, _params=None):
+    def get(path, _params=None, _token=None):
         if path not in answers:
             raise HTTPException(404, "Joueur introuvable")
         if isinstance(answers[path], Exception):

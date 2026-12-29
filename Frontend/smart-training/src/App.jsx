@@ -119,13 +119,8 @@ export default function App() {
             ))}
           </ul>
         </section>}
-        {stats.games.length === 0 && (mine
-          ? <section>
-              <h3>Ton plan arrive après ton premier match</h3>
-              <p>{stats.tournamentsJoined ? 'Tu es déjà inscrit à un tournoi. ' : 'Inscris-toi à un tournoi. '}
-                Dès que le score de ton premier match est enregistré, tu trouveras ici ton ELO, ton plan d'entraînement et les équipes qui te correspondent.</p>
-              <p><a href={`${sites.tournaments}/tournaments`}>Voir les tournois</a> · <a href={sites.coaching}>Réserver une séance avec un coach</a></p>
-            </section>
+        {stats.games.length === 0 && (canPlan
+          ? <Starter key={playerId} playerId={playerId} saved={plans.find(p => p.starter)} />
           : <p className="muted">Ce joueur n'a pas encore joué de match classé.</p>)}
         <div className="grid">
           {stats.games.map(g => (
@@ -151,7 +146,7 @@ export default function App() {
           ))}
         </div>
 
-        {plans.length > 0 && <Plan plan={plans[0]} />}
+        {stats.games.length > 0 && plans.length > 0 && <Plan plan={plans[0]} />}
 
         {stats.history.length > 0 && <section>
           <h2>Derniers matchs</h2>
@@ -199,6 +194,71 @@ export default function App() {
   );
 }
 
+const LEVELS = [['DEBUTANT', 'Je débute'], ['REGULIER', 'Je joue régulièrement'], ['COMPETITEUR', "J'ai déjà fait de la compétition"]];
+
+/** Joueur sans match : un plan tout de suite, d'après son prochain tournoi, puis ajusté à son niveau et à son temps. */
+function Starter({ playerId, saved }) {
+  const [choice, setChoice] = useState({ game: saved?.gameId, level: saved?.declaredLevel ?? 'DEBUTANT', hours: saved?.weeklyHours ?? 5 });
+  const [plan, setPlan] = useState(null);
+  const [offers, setOffers] = useState([]);
+  const [kept, setKept] = useState(!!saved);
+  const [error, setError] = useState('');
+  const change = part => { setChoice(c => ({ ...c, game: plan?.gameId, ...part })); setKept(false); };
+  const query = game => `level=${choice.level}&hours=${choice.hours}${game ? `&game_id=${game}` : ''}`;
+
+  useEffect(() => {
+    let stale = false;
+    setError('');
+    api(`/players/${playerId}/starter-plan?${query(choice.game)}`).then(p => !stale && setPlan(p)).catch(e => !stale && setError(e.message));
+    return () => { stale = true; };
+  }, [playerId, choice]);
+  useEffect(() => {
+    if (!plan?.gameId) return;
+    let stale = false;
+    setOffers([]);
+    api(`/players/${playerId}/coaching?game_id=${plan.gameId}`).then(o => !stale && setOffers(o)).catch(() => {});
+    return () => { stale = true; };
+  }, [playerId, plan?.gameId]);
+
+  const keep = () => api(`/players/${playerId}/training-plans?${query(plan.gameId)}`, { method: 'POST' })
+    .then(() => setKept(true)).catch(e => setError(e.message));
+
+  if (!plan) return error ? <p className="error">{error}</p> : <p className="muted">Préparation de ton plan…</p>;
+  const t = plan.tournament;
+  return <>
+    <section>
+      <h2>Ton plan de départ</h2>
+      <div className="choices">
+        <label>Jeu<select value={plan.gameId} onChange={e => change({ game: Number(e.target.value) })}>
+          {(games.some(g => g.id === plan.gameId) ? games : [{ id: plan.gameId, name: gameName(plan.gameId) }]).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+        </select></label>
+        <label>Niveau<select value={choice.level} onChange={e => change({ level: e.target.value })}>
+          {LEVELS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+        </select></label>
+        <label>Temps par semaine<select value={choice.hours} onChange={e => change({ hours: Number(e.target.value) })}>
+          {[3, 5, 8, 12].map(h => <option key={h} value={h}>{h} heures</option>)}
+        </select></label>
+        <button disabled={kept} onClick={keep}>{kept ? 'Plan enregistré ✓' : 'Enregistrer ce plan'}</button>
+      </div>
+      {error && <p className="error">{error}</p>}
+      <h3>Pourquoi ce plan</h3>
+      <ul>{plan.basis.map(b => <li key={b}>{b}</li>)}</ul>
+      <p>{t
+        ? <a href={`${sites.tournaments}/tournaments/${t.id}`}>{t.registered ? `Voir « ${t.name} »` : `S'inscrire à « ${t.name} »`}</a>
+        : <a href={`${sites.tournaments}/tournaments`}>Voir les tournois</a>}
+        <span className="muted"> · après ton premier match, le plan sera calculé sur tes vrais résultats.</span></p>
+      {offers.length > 0 && <>
+        <h3>Progresser avec un coach</h3>
+        <ul className="streams">{offers.map(o => (
+          <li key={o.id}><a href={`${sites.coaching}/?coach=${o.coachId}`}>{o.title}</a>
+            <span className="muted"> · {o.coach} · {o.durationMinutes} min · {o.price} €</span></li>
+        ))}</ul>
+      </>}
+    </section>
+    <Plan plan={plan} />
+  </>;
+}
+
 function Plan({ plan }) {
   return (
     <section>
@@ -206,7 +266,7 @@ function Plan({ plan }) {
       {plan.outdated && <p className="error">Un match a été joué depuis : générez un nouveau plan.</p>}
       <p>Niveau {plan.level} · objectif ELO {plan.targetElo}</p>
       <ul>{plan.focus.map(f => <li key={f.title}><b>{f.title}</b> : {f.reason}</li>)}</ul>
-      <div className="grid">
+      <div className="grid weeks">
         {plan.weeks.map(w => (
           <article key={w.week}>
             <h3>Semaine {w.week} · {w.theme}</h3>

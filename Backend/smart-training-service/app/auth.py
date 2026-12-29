@@ -41,7 +41,8 @@ def current_user(creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) 
     # la gateway refuse déjà un compte bloqué ; vérifié ici aussi, au cas où le service est appelé directement
     if ACCOUNT_STATUS_URL and (refused := _REFUSED.get(_account_status(claims["sub"]))):
         raise HTTPException(403, refused)
-    return {"id": claims["sub"], "roles": set((claims.get("realm_access") or {}).get("roles", []))}
+    return {"id": claims["sub"], "roles": set((claims.get("realm_access") or {}).get("roles", [])),
+            "token": creds.credentials}
 
 
 def require_self_or_staff(player_id: str, user: dict):

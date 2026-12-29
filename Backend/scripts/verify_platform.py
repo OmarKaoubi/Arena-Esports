@@ -75,6 +75,13 @@ def schedule():
           len(slots) >= len(free) == sum(not s["booked"] for s in slots) and all("playerId" not in s for s in slots), f"{len(free)} libres sur {len(slots)}")
 
 
+def starter():
+    print("Smart Training · joueur sans match")
+    me = call("GET", "/api/me", "organizer")[1]["id"]
+    plan = call("GET", f"/api/training/players/{me}/starter-plan?game_id={LOL}", "organizer")[1]
+    check("un plan de départ est proposé, avec ses raisons", len(plan.get("weeks", [])) == 4 and bool(plan.get("basis")), " ".join(plan.get("basis", []))[:90])
+
+
 def security():
     print("E2 · Sécurité")
     writes = {"match-tournament": ("POST", "/api/tournaments"), "rating": ("POST", "/api/ratings"), "coaching": ("POST", "/api/coaching/offers"),
@@ -238,6 +245,7 @@ if __name__ == "__main__":
         registry()
         security()
         schedule()
+        starter()
         crud()
         scenario()
     print(f"\n{'TOUT EST BON' if not failures else str(len(failures)) + ' ECHEC(S) : ' + '; '.join(failures)} ({time.time() - began:.0f} s)")

@@ -1,13 +1,16 @@
 """Lecture des statistiques d'un joueur dans la plateforme existante (endpoints publics de la gateway)."""
+from datetime import date
+
 import httpx
 from fastapi import HTTPException
 
 from .config import PLATFORM_URL
 
 
-def _get(path: str, params: dict | None = None):
+def _get(path: str, params: dict | None = None, token: str | None = None):
+    headers = {"Authorization": f"Bearer {token}"} if token else None
     try:
-        r = httpx.get(PLATFORM_URL + path, params=params, timeout=10)
+        r = httpx.get(PLATFORM_URL + path, params=params, headers=headers, timeout=10)
     except httpx.HTTPError:
         raise HTTPException(503, "La plateforme de tournois est injoignable")
     if r.status_code == 404:
@@ -79,9 +82,9 @@ def player_streams(player_id: str) -> list:
              "startedAt": s["startedAt"]} for s in items if s["status"] in ("LIVE", "ENDED")]
 
 
-def coaching_offers(player_id: str) -> list:
-    """Pour chaque jeu du joueur, les 3 offres de coaching les moins chères. Facultatif : liste vide si le Coaching est arrêté."""
-    games = [r["gameId"] for r in _get(f"/api/players/{player_id}").get("ratings") or []]
+def coaching_offers(player_id: str, game_id: int | None = None) -> list:
+    """Pour chaque jeu du joueur (ou le jeu demandé), les 3 offres de coaching les moins chères. Facultatif : liste vide si le Coaching est arrêté."""
+    games = [game_id] if game_id else [r["gameId"] for r in _get(f"/api/players/{player_id}").get("ratings") or []]
     try:
         offers = [o for o in _get("/api/coaching/offers") if o["gameId"] in games and o["coachId"] != player_id]
     except HTTPException:
@@ -95,6 +98,39 @@ def coaching_offers(player_id: str) -> list:
             names[coach_id] = "Coach"   # compte qui n'est jamais venu sur la plateforme de tournois
     return [{"id": o["id"], "gameId": o["gameId"], "title": o["title"], "level": o["level"], "price": o["price"],
              "durationMinutes": o["durationMinutes"], "coachId": o["coachId"], "coach": names[o["coachId"]]} for o in chosen]
+
+
+def starting_point(player_id: str, game_id: int | None, token: str | None) -> dict:
+    """Ce que la plateforme sait d'un joueur qui n'a pas encore joué : jeu, prochain tournoi, premier adversaire.
+
+    token : celui du joueur lui-même ; la liste des tournois indique alors ceux où il est inscrit.
+    """
+    catalogue = {g["id"]: g for g in _get("/api/games") if g["active"]}
+    if game_id is not None and game_id not in catalogue:
+        raise HTTPException(404, "Jeu introuvable")
+    wanted = {game_id} if game_id else set(catalogue)
+    scheduled = [m for m in _get("/api/matches", {"playerId": player_id, "status": "SCHEDULED", "size": 20})["content"]
+                 if m["gameId"] in wanted and m["firstPlayerId"] and m["secondPlayerId"]]
+    tournaments = [t for t in _get("/api/tournaments", {"size": 100}, token)["content"] if t["gameId"] in wanted]
+    today = date.today().isoformat()
+    coming = [t for t in tournaments if t["status"] == "OPEN" and (t["startDate"] or today) >= today]
+    match = min(scheduled, key=lambda m: m["scheduledAt"] or "9999", default=None)
+    if match:
+        event = next((t for t in tournaments if t["id"] == match["tournamentId"]), None)
+        registered = True
+    else:       # d'abord un tournoi où il est inscrit, sinon le prochain ouvert
+        event = min(coming, key=lambda t: (not t["registered"], t["startDate"] or "9999"), default=None)
+        registered = bool(event and event["registered"])
+    game = catalogue[game_id or (match or event or {}).get("gameId") or min(catalogue)]
+    opponent = None
+    if match:
+        side = "second" if match["firstPlayerId"] == player_id else "first"
+        ratings = _get(f"/api/players/{checked_id(match[side + 'PlayerId'])}").get("ratings") or []
+        r = next((r for r in ratings if r["gameId"] == game["id"] and r["matchesPlayed"]), None)
+        opponent = {"name": match[side + "PlayerName"], "elo": r and r["elo"],
+                    "winRate": r and round(100 * r["wins"] / r["matchesPlayed"])}
+    return {"game": game, "opponent": opponent, "event": event and {
+        "id": event["id"], "name": event["name"], "startDate": event["startDate"], "registered": registered}}
 
 
 def player_stats(player_id: str) -> dict:

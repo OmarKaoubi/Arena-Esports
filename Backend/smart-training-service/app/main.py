@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from http import HTTPStatus
+from typing import Literal
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
@@ -15,6 +16,7 @@ from .config import GATEWAY_URL
 from .db import Organisation, TrainingPlan, get_db, init_db
 from .engine import fit_score, training_plan
 from .events import start_consumer
+from .starter import starter_plan
 
 
 @asynccontextmanager
@@ -124,8 +126,8 @@ def streams(player_id: str):
 
 
 @api.get("/players/{player_id}/coaching")
-def coaching(player_id: str):
-    return platform.coaching_offers(platform.checked_id(player_id))
+def coaching(player_id: str, game_id: int | None = None):
+    return platform.coaching_offers(platform.checked_id(player_id), game_id)
 
 
 @api.get("/players/{player_id}/matches-fit")
@@ -138,14 +140,37 @@ def fits(player_id: str, db: Session = Depends(get_db)):
     return sorted(results, key=lambda r: r["score"], reverse=True)
 
 
+Level = Literal["DEBUTANT", "REGULIER", "COMPETITEUR"]
+
+
+def first_plan(player_id: str, game_id: int | None, level: str, hours: int, user: dict, db: Session) -> tuple[int, dict]:
+    known = platform.starting_point(platform.checked_id(player_id), game_id, user["token"] if user["id"] == player_id else None)
+    game = known["game"]
+    club = db.query(Organisation).filter(Organisation.game_id == game["id"]).order_by(
+        Organisation.min_matches, Organisation.min_win_rate, Organisation.target_elo).first()
+    return game["id"], starter_plan(game, level, hours, known["event"], known["opponent"], club)
+
+
+@api.get("/players/{player_id}/starter-plan", responses=errors(401, 403, 404, 503))
+def preview_starter_plan(player_id: str, game_id: int | None = None, level: Level = "DEBUTANT", hours: int = Query(5, ge=2, le=20),
+                         user: dict = Depends(current_user), db: Session = Depends(get_db)):
+    """Plan de départ d'un joueur sans match (non enregistré). Sans game_id, le jeu vient de son prochain tournoi."""
+    require_self_or_staff(player_id, user)
+    game, content = first_plan(player_id, game_id, level, hours, user, db)
+    return {"playerId": player_id, "gameId": game, "outdated": False, **content}
+
+
 @api.post("/players/{player_id}/training-plans", status_code=201, responses=errors(401, 403, 404, 409, 503))
-def create_plan(player_id: str, game_id: int, user: dict = Depends(current_user), db: Session = Depends(get_db)):
+def create_plan(player_id: str, game_id: int, level: Level | None = None, hours: int = Query(5, ge=2, le=20),
+                user: dict = Depends(current_user), db: Session = Depends(get_db)):
+    """Plan calculé sur les matchs du jeu. Sans match, indiquer son niveau (level) donne un plan de départ."""
     require_self_or_staff(player_id, user)
     s = platform.player_stats(player_id)
     game = next((g for g in s["games"] if g["gameId"] == game_id), None)
-    if game is None:
-        raise HTTPException(409, "Aucune statistique pour ce jeu : jouez au moins un match")
-    plan = TrainingPlan(player_id=player_id, player_name=s["displayName"], game_id=game_id, content=training_plan(game))
+    if game is None and level is None:
+        raise HTTPException(409, "Aucune statistique pour ce jeu : jouez au moins un match, ou indiquez votre niveau")
+    content = training_plan(game) if game else first_plan(player_id, game_id, level, hours, user, db)[1]
+    plan = TrainingPlan(player_id=player_id, player_name=s["displayName"], game_id=game_id, content=content)
     db.add(plan)
     db.commit()
     return plan_json(plan)

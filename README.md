@@ -36,7 +36,7 @@ C'est aussi là que se règlent la clé Stripe et l'adresse Gmail qui envoie l'e
 |---|---|
 | http://localhost:4200 | **NexusPlay** : tournois, matchs, jeux, profils, actualités |
 | http://localhost:4300 | Arena Live : directs, chat, rediffusions |
-| http://localhost:3000 | Smart Training : statistiques et plans d'entraînement |
+| http://localhost:3000 | Smart Training : statistiques et plan d'entraînement du joueur connecté, même sans match joué |
 | http://localhost:4400 | Coaching : offres et réservations |
 | http://localhost:4500 | Boutique et portefeuille |
 | http://localhost:4600 | Recrutement |

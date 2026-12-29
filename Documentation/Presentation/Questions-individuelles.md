@@ -26,6 +26,7 @@ Après une modification dans `Backend` : `docker compose up -d --build nom-du-se
 - **Comment l'ELO est-il calculé ?** `RatingService` : résultat attendu selon l'écart entre les deux joueurs, puis variation de 32 points au maximum (`K_FACTOR`). Battre plus fort que soi rapporte plus.
 - **Et si RabbitMQ livre deux fois le même match ?** La table `ProcessedMatch` retient les matchs déjà traités : le deuxième message est ignoré.
 - **Et si RabbitMQ est arrêté quand le match se termine ?** L'événement est écrit dans la base avec le score (outbox), puis envoyé dès que RabbitMQ répond.
+- **Et si le joueur n'a aucun match ?** Smart Training prépare un plan de départ avec ce que la plateforme sait déjà : le jeu et la date de son prochain tournoi, son premier adversaire, le club le plus accessible. Le joueur précise son niveau et son temps. Après le premier match, le plan est calculé sur ses vrais résultats. Ce sont des règles explicables (`starter.py`), pas une IA.
 - **Pourquoi Smart Training en Python ?** L'énoncé demande des services qui communiquent, pas un langage unique. Il s'inscrit dans Eureka par son API REST et passe par la même gateway.
 - **Modification** : passer `K_FACTOR` de 32 à 40 dans `RatingService`, reconstruire `rating-service`, terminer un match : l'ELO bouge davantage. Le test unitaire du calcul doit être adapté.
 
