@@ -37,7 +37,7 @@ public class PartnerService {
     private final RatingClient ratingClient;
 
     /** Nom Eureka du service qui tient le classement. */
-    @Value("${recruitment.rating-service:match-tournament-service}")
+    @Value("${recruitment.rating-service:rating-service}")
     private String ratingService;
 
     /** true : si match-tournament-service est arrêté, la candidature est refusée (503). */

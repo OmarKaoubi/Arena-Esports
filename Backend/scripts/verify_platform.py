@@ -13,6 +13,7 @@ import json
 import subprocess
 import sys
 import time
+import urllib.request
 
 from demo_data import GW, LOL, http, listing, token
 
@@ -47,12 +48,15 @@ def wait_until(test, seconds=20):
     return None
 
 
-def registry():
-    print("E1 · Eureka et gateway")
-    import urllib.request
+def services_up():
     req = urllib.request.Request(EUREKA + "/eureka/apps", headers={"Accept": "application/json"})
     apps = json.load(urllib.request.urlopen(req, timeout=10))["applications"]["application"]
-    up = {a["name"].lower() for a in apps if any(i["status"] == "UP" for i in a["instance"])}
+    return {a["name"].lower() for a in apps if any(i["status"] == "UP" for i in a["instance"])}
+
+
+def registry():
+    print("E1 · Eureka et gateway")
+    up = services_up()
     wanted = {"api-gateway", "match-tournament-service", "rating-service", "coaching-service", "wallet-service",
               "store-inventory-service", "recruitment-service", "smart-training-service", "stream-service"}
     check("neuf services inscrits", wanted <= up, ", ".join(sorted(up)))
@@ -115,11 +119,13 @@ def crud():
     if isinstance(wallet, dict):
         expect("wallet : lecture", 200, "GET", f"/api/wallets/{wallet['id']}", "admin")
         expect("wallet : modification (crédit)", 200, "PUT", f"/api/wallets/player/controle-{stamp}/credit?amount=50", "admin")
+        expect("wallet : montant invalide", 400, "PUT", f"/api/wallets/player/controle-{stamp}/credit?amount=-5", "admin")
         expect("wallet : suppression", 204, "DELETE", f"/api/wallets/{wallet['id']}", "admin")
     s = expect("stream : création", 201, "POST", "/api/streams", "player", {"title": "Contrôle " + stamp, "gameCode": "league-of-legends", "gameName": "League of Legends", "platform": "TWITCH", "streamUrl": "https://www.twitch.tv/nexusplay"})
     if isinstance(s, dict):
         expect("stream : lecture", 200, "GET", f"/api/streams/{s['id']}")
         expect("stream : modification", 200, "PUT", f"/api/streams/{s['id']}", "player", {"title": "Modifié " + stamp, "gameCode": "league-of-legends", "gameName": "League of Legends", "platform": "TWITCH", "streamUrl": "https://www.twitch.tv/nexusplay"})
+        expect("stream : données invalides", 400, "POST", "/api/streams", "player", {"title": "", "gameCode": "league-of-legends", "gameName": "League of Legends", "platform": "TWITCH"})
         expect("stream : suppression", 204, "DELETE", f"/api/admin/streams/{s['id']}", "admin")
 
 
@@ -151,6 +157,7 @@ def scenario():
     expect("   un joueur ne peut pas saisir le score", 403, "PUT", f"/api/matches/{m['id']}/finish", "player", {"firstPlayerScore": 3, "secondPlayerScore": 0})
     expect("   Leïla saisit 3 - 1 pour Yacine", 200, "PUT", f"/api/matches/{m['id']}/finish", "organizer",
            {"firstPlayerScore": 3 if mine_first else 1, "secondPlayerScore": 1 if mine_first else 3})
+    check("Eureka : rating-service est de nouveau UP", bool(wait_until(lambda: "rating-service" in services_up(), 60)))
     after = wait_until(lambda: (lambda e: e if e[1] > played else None)(elo(me)))
     check("6. RabbitMQ : l'ELO du profil augmente (OpenFeign vers rating)", bool(after) and after[0] > before, f"{before} -> {after and after[0]}")
     rich = wait_until(lambda: (lambda b: b if b > coins else None)(call("GET", f"/api/wallets/player/{me}", "player")[1]["balance"]))
@@ -168,13 +175,17 @@ def scenario():
     left = call("GET", f"/api/wallets/player/{me}", "player")[1]["balance"]
     check("   le portefeuille est débité", left == balance - item["price"], f"{balance} -> {left}")
     expect("   l'objet est équipé", 200, "PUT", f"/api/inventory/{bought['id']}/equip", "player")
+    high = call("POST", "/api/openings", "recruiter", {"organizationId": 1, "gameId": LOL, "title": "Niveau professionnel", "requiredRole": "Mid", "minElo": 2500,
+                                                       "region": "Afrique", "deadline": str(dt.date.today() + dt.timedelta(days=20))})[1]
+    expect("10. Candidature refusée si l'ELO est trop bas (OpenFeign vers rating)", 409, "POST", "/api/applications", "player", {"openingId": high["id"]})
+    call("DELETE", f"/api/openings/{high['id']}", "recruiter")
     openings = [o for o in listing(call("GET", "/api/openings")[1]) if o["status"] == "OPEN" and (o["minElo"] or 0) <= after[0]]
     sent = None
     for o in openings:
         status, sent = call("POST", "/api/applications", "player", {"openingId": o["id"], "message": "Disponible tous les soirs."})
         if status == 201:
             break
-    check("10. Candidature (OpenFeign vers rating pour l'ELO minimum)", isinstance(sent, dict) and "id" in sent, o["title"])
+    check("    candidature acceptée quand l'ELO suffit", isinstance(sent, dict) and "id" in sent, o["title"])
     owner = {"recruiter": "recruiter", "tarek": "tarek.louati"}
     note = wait_until(lambda: any("Yacine" in json.dumps(call("GET", "/api/me/notifications", u)[1], ensure_ascii=False) for u in owner.values()))
     check("11. RabbitMQ : le recruteur est prévenu", bool(note))
@@ -187,6 +198,7 @@ def outage():
     before, played = elo(me)
     subprocess.run(compose + ["stop", "rating-service"], check=True, capture_output=True)
     try:
+        check("Eureka ne compte plus rating-service parmi les services UP", bool(wait_until(lambda: "rating-service" not in services_up(), 15)))
         time.sleep(6)
         status, b = call("GET", "/api/ratings?gameId=1")
         check("la gateway répond 503 en Problem Details", status == 503 and b.get("status") == 503, b.get("detail") if isinstance(b, dict) else b)
@@ -203,6 +215,7 @@ def outage():
         expect("un match se termine pendant la panne", 200, "PUT", f"/api/matches/{m['id']}/finish", "organizer", {"firstPlayerScore": 2, "secondPlayerScore": 0})
     finally:
         subprocess.run(compose + ["start", "rating-service"], check=True, capture_output=True)
+    check("Eureka : rating-service est de nouveau UP", bool(wait_until(lambda: "rating-service" in services_up(), 60)))
     after = wait_until(lambda: (lambda e: e if e[1] > played else None)(elo(me)), 60)
     check("au retour, le message en attente est traité : ELO à jour", bool(after), f"{before} -> {after and after[0]}")
 

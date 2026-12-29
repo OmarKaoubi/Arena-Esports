@@ -92,6 +92,13 @@ describe('Classement', () => {
     f.detectChanges();
     expect(api.leaderboard).toHaveBeenCalledWith(7, 50);
     expect(text(f)).toContain('Aucun joueur classé');
+    api.leaderboard.and.returnValue(throwError(() => new Error('503')));
+    f.componentInstance.setGame(5);
+    f.detectChanges();
+    expect(text(f)).toContain('Classement momentanément indisponible');
+    expect(text(f)).not.toContain('Aucun joueur classé');
+    api.leaderboard.and.returnValue(of([]));
+    f.componentInstance.setGame(7);
     f.componentInstance.setGame(0);                        // identifiant de jeu invalide : ignoré
     expect(f.componentInstance.gameId()).toBe(7);
   });

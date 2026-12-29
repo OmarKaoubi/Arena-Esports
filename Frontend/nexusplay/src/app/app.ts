@@ -155,7 +155,7 @@ import { config } from './core/config';
     .role { font-size: 10px; font-weight: 800; letter-spacing: 1px; width: fit-content; padding: 1px 8px; border-radius: 6px; background: var(--surface-2); color: var(--muted); }
     .role.ADMIN { color: #ff7a45; background: rgba(255,122,69,.14); } .role.ORGANIZER { color: #22d3ee; background: rgba(34,211,238,.14); } .role.PLAYER { color: #19e68c; background: rgba(25,230,140,.12); }
     .role.VISITOR { color: #a5a9c4; background: rgba(165,169,196,.14); }
-    .me.visitor { flex-direction: column; align-items: stretch; }
+    .me.visitor { flex-flow: column nowrap; align-items: stretch; justify-content: flex-start; } .me.visitor .who { flex: none; }
     .me.visitor small { line-height: 1.35; font-size: 12px; }
     .out { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 6px; border-radius: 8px; } .out svg { fill: currentColor; } .out:hover { color: var(--pink); background: var(--surface-2); } .out.key:hover { color: var(--cyan); }
     .bell { position: relative; } .bell:hover { color: var(--yellow, #fbbf24); }

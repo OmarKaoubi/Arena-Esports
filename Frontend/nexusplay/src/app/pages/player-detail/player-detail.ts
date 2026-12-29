@@ -66,7 +66,7 @@ import { StatusBadge } from '../../shared/status-badge';
               <div class="bar"><i [style.width.%]="winRate(r)"></i></div>
               <span class="small"><span style="color:var(--green)">{{ r.wins }} V</span> · <span style="color:var(--pink)">{{ r.losses }} D</span> · {{ winRate(r) }}% de victoires</span>
             </div>
-          } @empty { <div class="empty" style="grid-column:1/-1"><div class="big">🏅</div>Pas encore de match classé.</div> }
+          } @empty { <div class="empty" style="grid-column:1/-1"><div class="big">🏅</div>{{ hasFinished() ? 'ELO momentanément indisponible.' : 'Pas encore de match classé.' }}</div> }
         </div>
 
         <h2 style="margin:28px 0 14px">Historique des matchs</h2>
@@ -183,6 +183,8 @@ export class PlayerDetail {
   picture(i: EquippedItem) { return i.imageUrl?.startsWith('/api/') ? config.apiUrl.replace(/\/api$/, '') + i.imageUrl : i.imageUrl; }
   readonly sites = config.sites;
   readonly matches = signal<Match[]>([]);
+  /** Des matchs terminés mais aucun ELO reçu : le service de classement ne répond pas. */
+  readonly hasFinished = computed(() => this.matches().some(m => m.status === 'FINISHED'));
   readonly page = signal(0);
   readonly totalPages = signal(0);
   readonly totalMatches = signal(0);

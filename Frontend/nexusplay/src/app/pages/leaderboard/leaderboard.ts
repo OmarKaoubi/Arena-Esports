@@ -57,7 +57,7 @@ import { Rank } from '../../shared/rank';
           </table>
         </div>
       } @else {
-        <div class="empty"><div class="big">🏅</div>@if (loading()) { Chargement… } @else { Aucun joueur classé pour ce jeu : termine un match pour démarrer le classement. }</div>
+        <div class="empty"><div class="big">🏅</div>@if (loading()) { Chargement… } @else if (failed()) { Classement momentanément indisponible. Les tournois et les matchs continuent. } @else { Aucun joueur classé pour ce jeu : termine un match pour démarrer le classement. }</div>
       }
     </div>
   `,
@@ -84,6 +84,8 @@ export class Leaderboard {
   readonly gameId = signal(Number(inject(ActivatedRoute).snapshot.queryParamMap.get('jeu')) || 1);
   readonly ratings = signal<Rating[]>([]);
   readonly loading = signal(true);
+  /** Le service de classement n'a pas répondu : à ne pas confondre avec « personne n'est classé ». */
+  readonly failed = signal(false);
   readonly max = computed(() => Math.max(...this.ratings().map(r => r.elo), 1));
   readonly podium = computed(() => this.ratings().slice(0, 3).map((r, i) => ({ r, rank: i + 1 })));
 
@@ -92,10 +94,10 @@ export class Leaderboard {
   winRate(r: Rating) { return r.matchesPlayed ? Math.round((r.wins / r.matchesPlayed) * 100) : 0; }
   setGame(v: number) { if (v > 0) { this.gameId.set(v); this.load(); } }
   load() {
-    this.loading.set(true);
+    this.loading.set(true); this.failed.set(false);
     this.api.leaderboard(this.gameId(), 50).subscribe({
       next: r => { this.ratings.set(r); this.loading.set(false); },
-      error: () => this.loading.set(false),
+      error: () => { this.ratings.set([]); this.failed.set(true); this.loading.set(false); },
     });
   }
 }
