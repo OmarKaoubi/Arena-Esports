@@ -57,7 +57,18 @@ public class StripePaymentService {
         }
     }
 
-    /** 2) Paie l'intention avec un moyen de paiement (en test : "pm_card_visa"). */
+    // ⬇️ NOUVEAU — relit l'intention chez Stripe (pour le clientSecret et pour vérifier le statut)
+    /** Récupère l'intention de paiement telle que Stripe la connaît. */
+    public PaymentIntent retrieve(String paymentIntentId) {
+        try {
+            return PaymentIntent.retrieve(paymentIntentId, options());
+        } catch (StripeException e) {
+            log.error("Stripe indisponible : {}", e.getMessage());
+            throw new ServiceUnavailableException("Service de paiement indisponible, réessayez plus tard");
+        }
+    }
+
+    /** 2) Paie l'intention côté serveur (utilisé par Postman : "pm_card_visa"). */
     public PaymentIntent confirm(String paymentIntentId, String paymentMethod) {
         try {
             PaymentIntent intent = PaymentIntent.retrieve(paymentIntentId, options());
@@ -68,7 +79,6 @@ public class StripePaymentService {
             log.info("Stripe : PaymentIntent {} → {}", confirmed.getId(), confirmed.getStatus());
             return confirmed;
         } catch (CardException e) {
-            // Carte refusée (en test : "pm_card_chargeDeclined")
             log.warn("Stripe : carte refusée ({})", e.getMessage());
             throw new BusinessException("Paiement refusé : " + e.getMessage());
         } catch (StripeException e) {

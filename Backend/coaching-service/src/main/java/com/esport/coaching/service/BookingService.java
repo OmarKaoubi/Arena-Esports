@@ -149,6 +149,35 @@ public class BookingService {
         }
         return BookingResponse.from(b);
     }
+    // ⬇️ NOUVEAU — Stripe Elements : le front affiche le formulaire de carte avec ce secret
+    @Transactional(readOnly = true)
+    public String clientSecret(String playerId, Long bookingId) {
+        Booking b = find(bookingId);
+        if (!b.getPlayerId().equals(playerId))
+            throw new ForbiddenActionException("Vous ne pouvez payer que vos propres réservations");
+        if (b.getStatus() != BookingStatus.PENDING)
+            throw new BusinessException("Seule une réservation en attente (PENDING) peut être payée");
+        if (b.getPaymentStatus() == PaymentStatus.PAID)
+            throw new BusinessException("Cette réservation est déjà payée");
+        return stripe.retrieve(b.getPaymentId()).getClientSecret();
+    }
+
+    // ⬇️ NOUVEAU — après le paiement dans le navigateur, on VÉRIFIE chez Stripe (on ne croit pas le front)
+    public BookingResponse syncPayment(String playerId, Long bookingId) {
+        Booking b = find(bookingId);
+        if (!b.getPlayerId().equals(playerId))
+            throw new ForbiddenActionException("Vous ne pouvez payer que vos propres réservations");
+        if (b.getPaymentStatus() == PaymentStatus.PAID)
+            return BookingResponse.from(b);                       // déjà payée : rien à faire
+
+        PaymentIntent intent = stripe.retrieve(b.getPaymentId());
+        if (!"succeeded".equals(intent.getStatus()))
+            throw new BusinessException("Paiement non finalisé (statut Stripe : " + intent.getStatus() + ")");
+
+        b.setPaymentStatus(PaymentStatus.PAID);
+        log.info("Réservation {} payée via Stripe Elements ({})", b.getId(), intent.getId());
+        return BookingResponse.from(b);
+    }
 
     // ================= COACH : confirmer =================
     public BookingResponse confirm(String coachId, Long bookingId) {

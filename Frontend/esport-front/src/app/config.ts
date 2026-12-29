@@ -6,3 +6,5 @@ export const KEYCLOAK_CONFIG = {
   realm: 'esport',
   clientId: 'esport-front',                               // client PUBLIC (pas de secret dans un front)
 };
+// ⬇️ NOUVEAU — clé PUBLIABLE Stripe (pk_test_...) : publique par nature, jamais la clé secrète !
+export const STRIPE_PUBLISHABLE_KEY = 'pk_test_51UqEN3FvBHrOU8PTMnvpKOgEnp4oO4yG8vtmAeI2aZJ7jRM0YWXuM6G3woaLQgjtjTcT1vYfeB9Un4hW9QEgk25J00rUAfgegD';

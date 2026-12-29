@@ -18,6 +18,9 @@ export class CoachingService {
   book(offerId: number, slotId: number) { return this.http.post<Booking>(`${this.base}/bookings`, { offerId, slotId }); }
   myBookings()                 { return this.http.get<Booking[]>(`${this.base}/bookings/me`); }
   pay(id: number, paymentMethod: string) { return this.http.post<Booking>(`${this.base}/bookings/${id}/pay`, { paymentMethod }); }
+  // ⬇️ NOUVEAU — Stripe Elements
+  paymentIntent(id: number)    { return this.http.get<{ clientSecret: string }>(`${this.base}/bookings/${id}/payment-intent`); }
+  syncPayment(id: number)      { return this.http.post<Booking>(`${this.base}/bookings/${id}/pay/sync`, {}); }
   cancel(id: number, reason: string)     { return this.http.patch<Booking>(`${this.base}/bookings/${id}/cancel`, { reason }); }
 
   // --- Coach ---
