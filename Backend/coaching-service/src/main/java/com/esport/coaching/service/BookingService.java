@@ -14,7 +14,7 @@ import com.esport.coaching.messaging.CoachingEvents.CoachingBooked;
 import com.esport.coaching.messaging.CoachingEvents.CoachingCancelled;
 import com.esport.coaching.messaging.CoachingEvents.CoachingCompleted;
 import com.esport.coaching.messaging.CoachingEvents.CoachingConfirmed;
-import com.esport.coaching.messaging.CoachingEvents.WalletHistoryEvent;   // ⬇️ A2
+import com.esport.coaching.messaging.CoachingEvents.WalletHistoryEvent;   // A2
 import com.esport.coaching.payment.StripePaymentService;
 import com.esport.coaching.repository.AvailabilitySlotRepository;
 import com.esport.coaching.repository.BookingRepository;
@@ -127,7 +127,7 @@ public class BookingService {
         return BookingResponse.from(booking);
     }
 
-    // ================= JOUEUR : payer sa réservation (Stripe) =================
+    // ================= JOUEUR : payer sa réservation (Stripe, côté serveur — Postman) =================
     public BookingResponse pay(String playerId, Long bookingId, String paymentMethod) {
         Booking b = find(bookingId);
 
@@ -149,7 +149,8 @@ public class BookingService {
         }
         return BookingResponse.from(b);
     }
-    // ⬇️ NOUVEAU — Stripe Elements : le front affiche le formulaire de carte avec ce secret
+
+    // Stripe Elements : le front affiche le formulaire de carte avec ce secret
     @Transactional(readOnly = true)
     public String clientSecret(String playerId, Long bookingId) {
         Booking b = find(bookingId);
@@ -162,7 +163,7 @@ public class BookingService {
         return stripe.retrieve(b.getPaymentId()).getClientSecret();
     }
 
-    // ⬇️ NOUVEAU — après le paiement dans le navigateur, on VÉRIFIE chez Stripe (on ne croit pas le front)
+    // Après le paiement dans le navigateur, on VÉRIFIE chez Stripe (on ne croit pas le front)
     public BookingResponse syncPayment(String playerId, Long bookingId) {
         Booking b = find(bookingId);
         if (!b.getPlayerId().equals(playerId))
@@ -189,7 +190,7 @@ public class BookingService {
     }
 
     // ================= COACH : terminer =================
-    // ⬇️ A2 — deux messages asynchrones sont publiés APRÈS le commit :
+    // A2 — deux messages asynchrones sont publiés APRÈS le commit :
     //   1) "coaching.completed"            → contrat de coaching, pour tous les abonnés
     //   2) "inventory.coaching-completed"  → écouté par wallet-service (Arij), qui l'ajoute
     //      à l'historique du joueur SANS modification de son code (on respecte son format)
@@ -280,9 +281,17 @@ public class BookingService {
     }
 
     // Annulation commune (joueur, coach ou système) + événement
+    // ⬇️ MODIFIÉ — si la réservation était payée, on rembourse le joueur chez Stripe
     private void doCancel(Booking b, String by, String reason) {
-        b.cancel(by, reason);
+        b.cancel(by, reason);                                                          // vérifie les règles d'annulation
         slotRepository.findById(b.getSlotId()).ifPresent(s -> s.setBooked(false));   // libère le créneau
+
+        if (b.getPaymentStatus() == PaymentStatus.PAID) {                              // ⬇️ NOUVEAU
+            stripe.refund(b.getPaymentId());               // si Stripe échoue → 503 et TOUT est annulé (rollback)
+            b.setPaymentStatus(PaymentStatus.REFUNDED);
+            log.info("Réservation {} annulée par {} : paiement {} remboursé", b.getId(), by, b.getPaymentId());
+        }
+
         publish(CoachingEvents.CANCELLED, new CoachingCancelled(
                 b.getId(), b.getCoachId(), b.getPlayerId(), by, reason, b.getPaymentId(), Instant.now()));
     }

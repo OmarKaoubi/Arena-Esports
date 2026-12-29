@@ -5,9 +5,11 @@ import com.esport.coaching.exception.ServiceUnavailableException;
 import com.stripe.exception.CardException;
 import com.stripe.exception.StripeException;
 import com.stripe.model.PaymentIntent;
+import com.stripe.model.Refund;                       // ⬇️ NOUVEAU
 import com.stripe.net.RequestOptions;
 import com.stripe.param.PaymentIntentConfirmParams;
 import com.stripe.param.PaymentIntentCreateParams;
+import com.stripe.param.RefundCreateParams;           // ⬇️ NOUVEAU
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -57,7 +59,6 @@ public class StripePaymentService {
         }
     }
 
-    // ⬇️ NOUVEAU — relit l'intention chez Stripe (pour le clientSecret et pour vérifier le statut)
     /** Récupère l'intention de paiement telle que Stripe la connaît. */
     public PaymentIntent retrieve(String paymentIntentId) {
         try {
@@ -84,6 +85,21 @@ public class StripePaymentService {
         } catch (StripeException e) {
             log.error("Stripe indisponible : {}", e.getMessage());
             throw new ServiceUnavailableException("Service de paiement indisponible, réessayez plus tard");
+        }
+    }
+
+    // ⬇️ NOUVEAU — 3) rembourse intégralement un paiement (annulation d'une réservation payée)
+    /** Rembourse tout le montant du PaymentIntent. */
+    public Refund refund(String paymentIntentId) {
+        try {
+            Refund refund = Refund.create(
+                    RefundCreateParams.builder().setPaymentIntent(paymentIntentId).build(),
+                    options());
+            log.info("Stripe : remboursement {} ({}) pour {}", refund.getId(), refund.getStatus(), paymentIntentId);
+            return refund;
+        } catch (StripeException e) {
+            log.error("Stripe : remboursement impossible : {}", e.getMessage());
+            throw new ServiceUnavailableException("Remboursement impossible pour le moment, réessayez plus tard");
         }
     }
 

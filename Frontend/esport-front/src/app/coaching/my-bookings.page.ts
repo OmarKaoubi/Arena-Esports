@@ -1,9 +1,9 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, inject, signal, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { loadStripe, Stripe, StripeCardElement } from '@stripe/stripe-js';   // ⬇️ NOUVEAU
+import { loadStripe, Stripe, StripeCardElement } from '@stripe/stripe-js';
 import { CoachingService, errorMessage } from './coaching.service';
 import { Booking } from './coaching.models';
-import { STRIPE_PUBLISHABLE_KEY } from '../config';                          // ⬇️ NOUVEAU
+import { STRIPE_PUBLISHABLE_KEY } from '../config';
 
 @Component({
   selector: 'app-my-bookings',
@@ -30,7 +30,8 @@ import { STRIPE_PUBLISHABLE_KEY } from '../config';                          // 
                 <button class="btn primary" (click)="openPay(b)">💳 Payer</button>
               }
               @if (b.status === 'PENDING' || b.status === 'CONFIRMED') {
-                <button class="btn danger" (click)="cancel(b)">Annuler</button>
+                <!-- ⬇️ MODIFIÉ : ouvre la fenêtre d'annulation (plus de prompt du navigateur) -->
+                <button class="btn danger" (click)="openCancel(b)">Annuler</button>
               }
             </td>
           </tr>
@@ -40,9 +41,9 @@ import { STRIPE_PUBLISHABLE_KEY } from '../config';                          // 
       </tbody>
     </table>
 
-    <!-- ⬇️ NOUVEAU — fenêtre de paiement Stripe (toujours dans la page, affichée quand on paie) -->
-    <div class="pay-backdrop" [class.open]="!!payingBooking()" (click)="closePay()">
-      <div class="pay-modal" (click)="$event.stopPropagation()">
+    <!-- Fenêtre de paiement Stripe (toujours dans la page, affichée quand on paie) -->
+    <div class="modal-backdrop" [class.open]="!!payingBooking()" (click)="closePay()">
+      <div class="modal-box" (click)="$event.stopPropagation()">
         <h2>💳 Paiement sécurisé</h2>
         @if (payingBooking(); as b) {
           <p class="muted">Réservation n°{{ b.id }} · {{ b.offerTitle }} · <strong>{{ b.price }} €</strong></p>
@@ -53,8 +54,8 @@ import { STRIPE_PUBLISHABLE_KEY } from '../config';                          // 
 
         <p class="hint">Test : <code>4242 4242 4242 4242</code> (accepté) · <code>4000 0000 0000 0002</code> (refusé) · date future · CVC au choix</p>
 
-        <div class="pay-actions">
-          <button class="btn" (click)="closePay()" [disabled]="paying()">Annuler</button>
+        <div class="modal-actions">
+          <button class="btn" (click)="closePay()" [disabled]="paying()">Retour</button>
           <button class="btn primary" (click)="confirmPay()" [disabled]="paying()">
             {{ paying() ? 'Paiement en cours…' : 'Payer ' + (payingBooking()?.price ?? '') + ' €' }}
           </button>
@@ -62,17 +63,50 @@ import { STRIPE_PUBLISHABLE_KEY } from '../config';                          // 
         <p class="hint">🔒 Les données de carte sont envoyées directement à Stripe, jamais à nos serveurs.</p>
       </div>
     </div>
+
+    <!-- ⬇️ NOUVEAU — Fenêtre d'annulation -->
+    @if (cancellingBooking(); as b) {
+      <div class="modal-backdrop open" (click)="closeCancel()">
+        <div class="modal-box" (click)="$event.stopPropagation()">
+          <h2>🗑️ Annuler la réservation</h2>
+          <p class="muted">Réservation n°{{ b.id }} · {{ b.offerTitle }} · {{ b.startAt | date: 'dd/MM/yyyy HH:mm' }}</p>
+
+          @if (b.paymentStatus === 'PAID') {
+            <div class="refund-note">💸 Cette réservation est payée : <strong>{{ b.price }} €</strong> vous seront remboursés automatiquement.</div>
+          }
+
+          <label class="field-label" for="cancel-reason">Raison de l'annulation</label>
+          <textarea id="cancel-reason" class="reason-input" rows="3" maxlength="500"
+                    [value]="cancelReason()" (input)="cancelReason.set($any($event.target).value)"></textarea>
+
+          @if (cancelError()) { <div class="alert error">❌ {{ cancelError() }}</div> }
+
+          <div class="modal-actions">
+            <button class="btn" (click)="closeCancel()" [disabled]="cancelling()">Retour</button>
+            <button class="btn danger" (click)="confirmCancel()" [disabled]="cancelling()">
+              {{ cancelling() ? 'Annulation…' : 'Confirmer l\\'annulation' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    }
   `,
   styles: [`
-    .pay-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none;
-                    align-items: center; justify-content: center; z-index: 1000; }
-    .pay-backdrop.open { display: flex; }
-    .pay-modal { background: #151a24; border: 1px solid #2a3142; border-radius: 14px;
-                 padding: 24px; width: min(460px, 92vw); }
-    .pay-modal h2 { margin: 0 0 8px; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none;
+      align-items: center; justify-content: center; z-index: 1000; }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { background: #151a24; border: 1px solid #2a3142; border-radius: 14px;
+      padding: 24px; width: min(460px, 92vw); }
+    .modal-box h2 { margin: 0 0 8px; }
     .card-field { background: #0d1118; border: 1px solid #2a3142; border-radius: 10px; padding: 14px; margin: 16px 0 10px; }
-    .pay-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
     .hint { font-size: 12px; color: #8a93a6; margin: 8px 0 0; }
+    .field-label { display: block; font-size: 13px; color: #8a93a6; margin: 14px 0 6px; }
+    .reason-input { width: 100%; box-sizing: border-box; background: #0d1118; color: #fff; border: 1px solid #2a3142;
+      border-radius: 10px; padding: 12px; font: inherit; resize: vertical; }
+    .refund-note { background: rgba(56,189,248,.1); border: 1px solid rgba(56,189,248,.35); color: #7dd3fc;
+      border-radius: 10px; padding: 10px 12px; margin-top: 12px; }
+    .status.REFUNDED { background: rgba(56,189,248,.15); color: #38bdf8; }
   `],
 })
 export class MyBookingsPage implements AfterViewInit, OnDestroy {
@@ -81,7 +115,7 @@ export class MyBookingsPage implements AfterViewInit, OnDestroy {
   protected readonly message = signal('');
   protected readonly error = signal('');
 
-  // ⬇️ NOUVEAU — état du paiement Stripe
+  // État du paiement Stripe
   protected readonly payingBooking = signal<Booking | null>(null);
   protected readonly paying = signal(false);
   protected readonly cardError = signal('');
@@ -89,9 +123,14 @@ export class MyBookingsPage implements AfterViewInit, OnDestroy {
   private stripe: Stripe | null = null;
   private card: StripeCardElement | null = null;
 
+  // ⬇️ NOUVEAU — état de l'annulation
+  protected readonly cancellingBooking = signal<Booking | null>(null);
+  protected readonly cancelReason = signal('Empêchement');
+  protected readonly cancelling = signal(false);
+  protected readonly cancelError = signal('');
+
   constructor() { this.load(); }
 
-  // ⬇️ NOUVEAU — charge Stripe et place le champ de carte dans la fenêtre
   async ngAfterViewInit() {
     this.stripe = await loadStripe(STRIPE_PUBLISHABLE_KEY);
     if (!this.stripe) { this.error.set('Stripe n\'a pas pu être chargé'); return; }
@@ -115,7 +154,7 @@ export class MyBookingsPage implements AfterViewInit, OnDestroy {
     });
   }
 
-  // ⬇️ NOUVEAU — ouvre / ferme la fenêtre de paiement
+  // ---------- Paiement ----------
   openPay(b: Booking) {
     this.message.set(''); this.error.set(''); this.cardError.set('');
     this.card?.clear();
@@ -124,7 +163,6 @@ export class MyBookingsPage implements AfterViewInit, OnDestroy {
 
   closePay() { if (!this.paying()) this.payingBooking.set(null); }
 
-  // ⬇️ NOUVEAU — 1) secret au backend · 2) carte → Stripe · 3) le backend vérifie chez Stripe
   confirmPay() {
     const b = this.payingBooking();
     if (!b || !this.stripe || !this.card) return;
@@ -133,7 +171,7 @@ export class MyBookingsPage implements AfterViewInit, OnDestroy {
     this.api.paymentIntent(b.id).subscribe({
       next: async ({ clientSecret }) => {
         const result = await this.stripe!.confirmCardPayment(clientSecret, { payment_method: { card: this.card! } });
-        if (result.error) {                         // carte refusée, numéro invalide… → on peut réessayer
+        if (result.error) {
           this.cardError.set(result.error.message ?? 'Paiement refusé');
           this.paying.set(false);
           return;
@@ -152,12 +190,31 @@ export class MyBookingsPage implements AfterViewInit, OnDestroy {
     });
   }
 
-  cancel(b: Booking) {
-    const reason = prompt('Raison de l\'annulation ?', 'Empêchement');
-    if (reason === null) return;
-    this.api.cancel(b.id, reason).subscribe({
-      next: () => { this.message.set(`Réservation n°${b.id} annulée.`); this.load(); },
-      error: (e) => this.error.set(errorMessage(e)),
+  // ---------- ⬇️ NOUVEAU — Annulation ----------
+  openCancel(b: Booking) {
+    this.message.set(''); this.error.set(''); this.cancelError.set('');
+    this.cancelReason.set('Empêchement');
+    this.cancellingBooking.set(b);
+  }
+
+  closeCancel() { if (!this.cancelling()) this.cancellingBooking.set(null); }
+
+  confirmCancel() {
+    const b = this.cancellingBooking();
+    if (!b) return;
+    this.cancelling.set(true); this.cancelError.set('');
+
+    this.api.cancel(b.id, this.cancelReason().trim()).subscribe({
+      next: (res) => {
+        this.cancelling.set(false);
+        this.cancellingBooking.set(null);
+        const refunded = (res.paymentStatus as string) === 'REFUNDED';
+        this.message.set(refunded
+          ? `Réservation n°${b.id} annulée : ${b.price} € remboursés (Stripe) 💸`
+          : `Réservation n°${b.id} annulée.`);
+        this.load();
+      },
+      error: (e) => { this.cancelling.set(false); this.cancelError.set(errorMessage(e)); },
     });
   }
 }
