@@ -8,6 +8,9 @@ export const sites = { tournaments: 'http://localhost:4200', stream: 'http://loc
 /** Catalogue des jeux de NexusPlay ; vide s'il ne répond pas : les pages affichent alors « Jeu 1 ». */
 export const loadGames = () => fetch('http://localhost:8090/api/games').then(r => (r.ok ? r.json() : [])).catch(() => []);
 
+/** Crée le profil NexusPlay du compte connecté s'il n'existe pas encore (compte qui arrive ici en premier). */
+export const ensureProfile = () => fetch('http://localhost:8090/api/me', { headers: { Authorization: `Bearer ${keycloak.token}` } }).catch(() => null);
+
 /** Tous les appels passent par l'API Gateway, qui trouve le service dans Eureka. */
 const API = 'http://localhost:8090/api/training';
 

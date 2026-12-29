@@ -15,6 +15,7 @@ export default function App() {
   const me = keycloak.authenticated ? keycloak.tokenParsed : null;
   const [, setReady] = useState(false);
   useEffect(() => { loadGames().then(g => { games = g; setReady(true); }); }, []);
+  const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [found, setFound] = useState([]);
   const [playerId, setPlayerId] = useState(new URLSearchParams(location.search).get('player') ?? me?.sub ?? '');
@@ -25,7 +26,9 @@ export default function App() {
   const [plans, setPlans] = useState([]);
   const [error, setError] = useState('');
   const staff = me?.realm_access?.roles?.some(r => r === 'ADMIN' || r === 'ORGANIZER');
-  const canPlan = me && (me.sub === playerId || staff);
+  const mine = !!me && me.sub === playerId;       // sans ?player=, le site ouvre l'entraînement du compte connecté
+  const canPlan = mine || staff;
+  const show = id => { setPlayerId(id); setSearching(false); setQuery(''); scrollTo(0, 0); };
 
   useEffect(() => {
     if (query.trim().length < 2) { setFound([]); return; }
@@ -60,7 +63,7 @@ export default function App() {
           <span>NEXUSPLAY<small>SMART TRAINING</small></span>
         </a>
         <nav aria-label="Autres services">
-          <a className="on" href="/">Mon entraînement</a>
+          <a className={mine ? 'on' : ''} href="/">Mon entraînement</a>
           <a href={sites.tournaments}>Tournois et matchs</a><a href={sites.stream}>Arena Live</a><a href={sites.coaching}>Coaching</a><a href={sites.store}>Boutique</a><a href={sites.recruitment}>Recrutement</a>
         </nav>
         <div className="me">{me
@@ -71,20 +74,29 @@ export default function App() {
       <header className="banner">
         <Art id={stats?.games[0]?.gameId ?? 2} kind="backgroundUrl" />
         <div>
-          <h1>{stats ? stats.displayName : 'Analyse ton jeu, progresse plus vite'}</h1>
-          <p>{stats ? `Statistiques calculées sur ses matchs NexusPlay, plan d'entraînement et équipes compatibles.` : 'Statistiques, plan d’entraînement personnalisé et équipes compatibles, à partir de tes vrais matchs.'}</p>
+          <h1>{mine ? 'Mon entraînement' : stats ? stats.displayName : 'Analyse ton jeu, progresse plus vite'}</h1>
+          <p>{mine ? `${stats?.displayName ?? me.name ?? me.preferred_username} · tes statistiques, ton plan et les équipes qui te correspondent.`
+            : stats ? 'Statistiques calculées sur ses matchs NexusPlay et équipes compatibles.'
+            : 'Statistiques, plan d’entraînement personnalisé et équipes compatibles, à partir de tes vrais matchs.'}</p>
         </div>
       </header>
 
-      <section>
-        <input placeholder="Chercher un joueur (ex. Wassim)" value={query} onChange={e => setQuery(e.target.value)} />
-        {found.map(p => (
-          <button key={p.id} className="chip" onClick={() => { setPlayerId(p.id); setQuery(''); }}>{p.displayName}</button>
-        ))}
-      </section>
+      {!me && !playerId && <section>
+        <h2>Connecte-toi pour voir ton entraînement</h2>
+        <p className="muted">Ton compte NexusPlay suffit : tes statistiques et ton plan s'affichent tout de suite.</p>
+        <button onClick={() => keycloak.login()}>Se connecter</button>
+      </section>}
+
+      <div className="tools">
+        {me && !mine && <button onClick={() => { history.replaceState(null, '', '/'); show(me.sub); }}>← Mon entraînement</button>}
+        <button className="ghost" aria-expanded={searching} onClick={() => { setSearching(!searching); setQuery(''); }}>{searching ? 'Fermer la recherche' : 'Voir un autre joueur'}</button>
+      </div>
+      {searching && <section>
+        <input autoFocus aria-label="Chercher un joueur" placeholder="Chercher un joueur (ex. Wassim)" value={query} onChange={e => setQuery(e.target.value)} />
+        {found.map(p => <button key={p.id} className="chip" onClick={() => show(p.id)}>{p.displayName}</button>)}
+      </section>}
 
       {error && <p className="error">{error}</p>}
-      {!playerId && <p className="muted">Connectez-vous ou cherchez un joueur.</p>}
 
       {stats && <>
         <section>
@@ -107,7 +119,14 @@ export default function App() {
             ))}
           </ul>
         </section>}
-        {stats.games.length === 0 && <p className="muted">Aucun match classé : jouez d'abord un match.</p>}
+        {stats.games.length === 0 && (mine
+          ? <section>
+              <h3>Ton plan arrive après ton premier match</h3>
+              <p>{stats.tournamentsJoined ? 'Tu es déjà inscrit à un tournoi. ' : 'Inscris-toi à un tournoi. '}
+                Dès que le score de ton premier match est enregistré, tu trouveras ici ton ELO, ton plan d'entraînement et les équipes qui te correspondent.</p>
+              <p><a href={`${sites.tournaments}/tournaments`}>Voir les tournois</a> · <a href={sites.coaching}>Réserver une séance avec un coach</a></p>
+            </section>
+          : <p className="muted">Ce joueur n'a pas encore joué de match classé.</p>)}
         <div className="grid">
           {stats.games.map(g => (
             <section key={g.gameId} className="gamecard" style={{ '--accent': game(g.gameId)?.accent }}>
@@ -143,7 +162,7 @@ export default function App() {
                 {stats.history.map(m => (
                   <tr key={m.matchId}>
                     <td className={m.won ? 'win' : 'loss'}>{m.won ? 'Victoire' : 'Défaite'}</td>
-                    <td><button className="link" onClick={() => setPlayerId(m.opponentId)}>{m.opponent}</button></td>
+                    <td><button className="link" onClick={() => show(m.opponentId)}>{m.opponent}</button></td>
                     <td>{m.score} – {m.opponentScore}</td>
                     <td><span className="gm"><Art id={m.gameId} kind="coverUrl" />{gameName(m.gameId)}</span></td>
                     <td>{m.tournament}</td>
